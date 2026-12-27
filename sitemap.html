@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>站点地图 - blogs.nyc.mn</title>
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        html { scroll-behavior: smooth; }
+        body { background-color: #f7f9fb; transition: background-color 0.3s ease; }
+        html.dark body { background-color: #0a0a0c; }
+    </style>
+</head>
+<body class="text-zinc-800 dark:text-zinc-200 min-h-screen flex flex-col antialiased">
+
+    <nav class="bg-white dark:bg-zinc-900 border-b border-zinc-100 dark:border-zinc-800 sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="./index.html" class="flex items-center space-x-2 shrink-0">
+                <span class="w-3.5 h-3.5 bg-amber-500 rounded-full flex items-center justify-center animate-pulse"></span>
+                <span class="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-100">blogs.nyc.mn</span>
+            </a>
+            <a href="./index.html" class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-amber-500 transition-colors">← 返回首页</a>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="bg-white dark:bg-zinc-800 p-8 sm:p-10 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm">
+            <h1 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 mb-2">站点地图</h1>
+            <p class="text-xs text-zinc-400 dark:text-zinc-500 mb-6">下方列表由页面实时通过 <code class="bg-zinc-100 dark:bg-zinc-900 px-1 py-0.5 rounded">./api/posts</code> 接口拉取全站已发布文章生成，无需手动维护。</p>
+
+            <div class="prose prose-zinc dark:prose-invert prose-sm max-w-none leading-relaxed mb-8">
+                <h2>主要入口</h2>
+                <ul>
+                    <li><a href="./index.html">首页 / 文章列表</a></li>
+                    <li><a href="./admin.html">后台管理控制台（仅管理员）</a></li>
+                </ul>
+                <h2>站点信息</h2>
+                <ul>
+                    <li><a href="./privacy.html">隐私政策</a></li>
+                    <li><a href="./disclaimer.html">免责声明</a></li>
+                    <li><a href="./sitemap.html">站点地图（本页）</a></li>
+                </ul>
+            </div>
+
+            <div class="border-t border-zinc-100 dark:border-zinc-700 pt-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-base font-bold text-zinc-900 dark:text-zinc-100">全部文章</h2>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span class="text-zinc-400 dark:text-zinc-500">排序：</span>
+                        <button id="sort-by-date-btn" onclick="setSortMode('date')" class="px-2.5 py-1 rounded-full font-semibold transition-all"></button>
+                        <button id="sort-by-category-btn" onclick="setSortMode('category')" class="px-2.5 py-1 rounded-full font-semibold transition-all"></button>
+                    </div>
+                </div>
+                <div id="sitemap-status" class="text-xs text-zinc-400 dark:text-zinc-500 py-6 text-center">正在加载文章列表...</div>
+                <div id="sitemap-list" class="space-y-6"></div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-white dark:bg-zinc-900 border-t border-zinc-100 dark:border-zinc-800 py-8 mt-auto text-xs text-zinc-400 dark:text-zinc-500 tracking-wide">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-4">
+            <a href="./privacy.html" class="hover:underline hover:text-amber-500 transition-colors">隐私政策</a>
+            <a href="./disclaimer.html" class="hover:underline hover:text-amber-500 transition-colors">免责声明</a>
+            <a href="./sitemap.html" class="hover:underline hover:text-amber-500 transition-colors">站点地图</a>
+        </div>
+    </footer>
+
+    <script>
+        // ---- 日/夜模式：与 index.html / privacy.html / disclaimer.html 使用同一套 localStorage 判断逻辑 ----
+        (function initTheme() {
+            const saved = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const theme = saved || (prefersDark ? 'dark' : 'light');
+            document.documentElement.classList.toggle('dark', theme === 'dark');
+        })();
+
+        // 转义辅助：文章标题等内容来自管理员输入，拼接进 innerHTML 前统一转义，避免 XSS
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        let allPublishedPosts = [];
+        let sortMode = 'date'; // 'date' | 'category'
+
+        // 分页循环拉取全部已发布文章：./api/posts 本身支持 page/limit 分页，这里用较大的 limit 一次性尽量拉完，
+        // 并在返回数量等于 limit 时继续翻页，直到拿到全部 total 条，避免站点地图漏掉文章。
+        async function fetchAllPublishedPosts() {
+            const PAGE_SIZE = 200;
+            let page = 1;
+            let all = [];
+            let total = Infinity;
+            while (all.length < total) {
+                const res = await fetch(`./api/posts?page=${page}&limit=${PAGE_SIZE}&_t=${Date.now()}`);
+                if (!res.ok) throw new Error('接口返回异常');
+                const data = await res.json();
+                total = typeof data.total === 'number' ? data.total : (data.results || []).length;
+                const results = data.results || [];
+                all = all.concat(results);
+                if (results.length === 0) break; // 防止死循环
+                page += 1;
+                if (page > 50) break; // 安全上限，避免异常数据导致无限循环
+            }
+            return all;
+        }
+
+        function setSortMode(mode) {
+            sortMode = mode;
+            renderSitemapList();
+            updateSortButtons();
+        }
+
+        function updateSortButtons() {
+            const dateBtn = document.getElementById('sort-by-date-btn');
+            const catBtn = document.getElementById('sort-by-category-btn');
+            const activeClass = 'bg-zinc-950 dark:bg-amber-600 text-white';
+            const inactiveClass = 'bg-zinc-100 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400';
+            dateBtn.innerText = '按时间';
+            catBtn.innerText = '按分类';
+            dateBtn.className = `px-2.5 py-1 rounded-full font-semibold transition-all ${sortMode === 'date' ? activeClass : inactiveClass}`;
+            catBtn.className = `px-2.5 py-1 rounded-full font-semibold transition-all ${sortMode === 'category' ? activeClass : inactiveClass}`;
+        }
+
+        function renderSitemapList() {
+            const container = document.getElementById('sitemap-list');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (allPublishedPosts.length === 0) {
+                container.innerHTML = '<p class="text-xs text-zinc-400 dark:text-zinc-500 text-center py-6">暂无已发布文章。</p>';
+                return;
+            }
+
+            if (sortMode === 'date') {
+                const sorted = [...allPublishedPosts].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+                const itemsHtml = sorted.map(post => `
+                    <li class="flex items-center justify-between gap-3 py-2 border-b border-zinc-50 dark:border-zinc-700/60 last:border-0">
+                        <a href="./index.html#/post/${encodeURIComponent(post.id)}" class="text-sm text-zinc-700 dark:text-zinc-300 hover:text-amber-500 transition-colors line-clamp-1">${escapeHtml(post.title)}</a>
+                        <span class="text-[11px] text-zinc-400 dark:text-zinc-500 shrink-0">${escapeHtml(post.date || '')}</span>
+                    </li>
+                `).join('');
+                container.innerHTML = `<ul class="divide-y divide-transparent">${itemsHtml}</ul>`;
+                return;
+            }
+
+            // 按分类分组：category 为空的归入“未分类”
+            const groups = {};
+            allPublishedPosts.forEach(post => {
+                const cat = post.category || '未分类';
+                if (!groups[cat]) groups[cat] = [];
+                groups[cat].push(post);
+            });
+            const groupNames = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'zh'));
+            const groupsHtml = groupNames.map(cat => {
+                const posts = [...groups[cat]].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+                const itemsHtml = posts.map(post => `
+                    <li class="flex items-center justify-between gap-3 py-2 border-b border-zinc-50 dark:border-zinc-700/60 last:border-0">
+                        <a href="./index.html#/post/${encodeURIComponent(post.id)}" class="text-sm text-zinc-700 dark:text-zinc-300 hover:text-amber-500 transition-colors line-clamp-1">${escapeHtml(post.title)}</a>
+                        <span class="text-[11px] text-zinc-400 dark:text-zinc-500 shrink-0">${escapeHtml(post.date || '')}</span>
+                    </li>
+                `).join('');
+                return `
+                    <div class="mb-5">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-amber-500 mb-1.5">${escapeHtml(cat)} <span class="text-zinc-300 dark:text-zinc-600 font-normal normal-case">(${posts.length})</span></h3>
+                        <ul class="divide-y divide-transparent">${itemsHtml}</ul>
+                    </div>
+                `;
+            }).join('');
+            container.innerHTML = groupsHtml;
+        }
+
+        window.addEventListener('load', async () => {
+            updateSortButtons();
+            const statusEl = document.getElementById('sitemap-status');
+            try {
+                allPublishedPosts = await fetchAllPublishedPosts();
+                if (statusEl) statusEl.remove();
+                renderSitemapList();
+            } catch (e) {
+                if (statusEl) statusEl.innerText = '文章列表加载失败，请稍后刷新重试。';
+            }
+        });
+    </script>
+</body>
+</html>

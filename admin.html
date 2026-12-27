@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>blogs.nyc.mn - 后台控制面板</title>
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/vditor/dist/index.css" />
+    <script src="https://unpkg.com/vditor/dist/index.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body { height: 100dvh; overflow: hidden; background-color: #f7f9fb; }
+        .vditor { border-color: #e2e8f0 !important; border-radius: 12px !important; }
+        .vditor-toolbar { border-bottom-color: #f1f5f9 !important; background-color: #fafafa !important; border-radius: 12px 12px 0 0 !important; }
+        .vditor-content { background: #fff !important; }
+    </style>
+</head>
+<body class="text-zinc-800 font-sans flex antialiased h-[100dvh]">
+
+    <div id="admin-login-view" class="fixed inset-0 bg-[#f7f9fb] flex items-center justify-center z-50 overflow-y-auto">
+        <div class="max-w-md w-full mx-4 bg-white p-8 rounded-2xl border border-zinc-100 shadow-xl space-y-6">
+            <div class="text-center">
+                <div class="w-14 h-14 bg-amber-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-amber-500/20">
+                    <span class="text-2xl">👤</span>
+                </div>
+                <h2 class="text-xl font-bold tracking-tight text-zinc-900">Blogs 奶油管理后台</h2>
+                <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">请输入您在 D1 数据库中配置的管理密码解锁系统</p>
+            </div>
+            <div class="space-y-4">
+                <input type="password" id="admin-pass" class="w-full border border-zinc-200 rounded-xl px-4 py-3 text-[16px] focus:ring-4 focus:ring-amber-500/10 focus:border-amber-500 focus:outline-none transition-all duration-300" placeholder="请输入您的密码 (默认: admin123)">
+                <button onclick="verifyAndLogin()" class="w-full bg-zinc-900 hover:bg-zinc-800 text-white py-3 rounded-xl text-sm font-semibold tracking-wide shadow-md hover:shadow-lg transition-all duration-300">
+                    确认解锁控制台
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-main-view" class="hidden w-full h-full flex relative overflow-hidden">
+        <div id="sidebar-overlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 hidden transition-all duration-300"></div>
+        
+        <aside class="fixed md:static inset-y-0 left-0 w-64 bg-white/70 backdrop-blur-xl border-r border-zinc-200/50 text-zinc-700 flex flex-col justify-between p-6 shrink-0 h-full z-50 -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
+            <div class="space-y-6">
+                <div class="flex flex-col border-b border-zinc-100 pb-5">
+                    <div class="flex items-center space-x-2 mb-4">
+                        <span class="w-3.5 h-3.5 bg-amber-500 rounded-full"></span>
+                        <span id="sidebar-site-title" class="text-sm font-bold tracking-tight text-zinc-900 line-clamp-1">blogs.nyc.mn 后台</span>
+                    </div>
+                    <a href="./" target="_blank" class="w-full flex items-center justify-center space-x-2 px-3 py-2.5 rounded-lg text-xs font-semibold text-zinc-500 hover:text-zinc-900 bg-zinc-50 hover:bg-zinc-100 transition-all border border-zinc-200/60">
+                        <span>🏠</span> <span>打开网站前台 ↗</span>
+                    </a>
+                </div>
+                
+                <nav class="space-y-1">
+                    <button id="menu-btn-posts" onclick="switchTab('panel-posts')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-bold tracking-wide transition-all bg-amber-500/10 text-amber-600 border border-amber-500/20 shadow-sm">
+                        <span>📂</span> <span class="tracking-wider">文章列表管理</span>
+                    </button>
+                    <button id="menu-btn-editor" onclick="switchTab('panel-editor')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 border border-transparent">
+                        <span>✍️</span> <span class="tracking-wider">撰写新教程</span>
+                    </button>
+                    <button id="menu-btn-payments" onclick="switchTab('panel-payments')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 border border-transparent">
+                        <span>💳</span> <span class="tracking-wider">支付设置</span>
+                    </button>
+                    <button id="menu-btn-orders" onclick="switchTab('panel-orders')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 border border-transparent">
+                        <span>🧾</span> <span class="tracking-wider">订单管理</span>
+                    </button>
+                    <button id="menu-btn-config" onclick="switchTab('panel-config')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 border border-transparent">
+                        <span>⚙️</span> <span class="tracking-wider">站点全局配置</span>
+                    </button>
+                </nav>
+            </div>
+
+            <div class="border-t border-zinc-100 pt-5 space-y-3">
+                <div class="flex items-center justify-between text-xs text-slate-400 px-2">
+                    <span>系统状态: 运行正常</span>
+                    <button onclick="showChangePasswordModal()" class="hover:text-amber-500 underline transition-colors">改密</button>
+                </div>
+                <button onclick="logoutAdmin()" class="w-full bg-red-50 text-red-600 hover:bg-red-100 py-2 rounded-lg text-xs font-semibold transition-all">
+                    退出登录
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-grow flex flex-col overflow-hidden h-full">
+            <div class="flex items-center justify-between bg-white border-b border-zinc-100 p-4 md:hidden shrink-0 w-full">
+                <button onclick="toggleMobileSidebar()" class="text-zinc-600 hover:text-zinc-900 p-1 rounded hover:bg-zinc-50 focus:outline-none">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+                <span id="mobile-brand-title" class="text-sm font-bold text-zinc-900">奶油控制台</span>
+                <div class="w-8 h-8 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-xs">👤</div>
+            </div>
+
+            <div class="flex-grow p-4 sm:p-6 lg:p-8 overflow-y-auto h-full">
+                <div class="max-w-7xl mx-auto w-full space-y-8 pb-12">
+
+                    <div id="panel-posts" class="admin-panel-content space-y-6">
+                        <div class="border-b border-zinc-100 pb-3">
+                            <h2 class="text-xl font-bold text-zinc-900 tracking-tight">文章列表管理</h2>
+                            <p class="text-xs text-zinc-400 mt-1">管理、修改、删除和一键筛选已发布的文章</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 bg-white p-4 rounded-xl border border-zinc-100 shadow-sm">
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">🔍 标题检索</label>
+                                <input type="text" id="admin-filter-q" oninput="filterAdminTable()" class="w-full border border-zinc-200 rounded-lg px-3 py-1.5 text-[16px] md:text-xs focus:outline-indigo-500 bg-white" placeholder="检索标题关键词...">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">📂 筛选大系列</label>
+                                <select id="admin-filter-series" onchange="filterAdminTable()" class="w-full border border-zinc-200 rounded-lg px-3 py-1.5 text-[16px] md:text-xs focus:outline-indigo-500 bg-white"></select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">🏷️ 筛选子分类</label>
+                                <select id="admin-filter-category" onchange="filterAdminTable()" class="w-full border border-zinc-200 rounded-lg px-3 py-1.5 text-[16px] md:text-xs focus:outline-indigo-500 bg-white"></select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">🔒 筛选发布状态</label>
+                                <select id="admin-filter-status" onchange="filterAdminTable()" class="w-full border border-zinc-200 rounded-lg px-3 py-1.5 text-[16px] md:text-xs focus:outline-indigo-500 bg-white">
+                                    <option value="">全部状态</option>
+                                    <option value="publish">公开 (Publish)</option>
+                                    <option value="draft">隐藏 (Draft)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl border border-zinc-100 shadow-sm overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm text-zinc-600">
+                                    <thead>
+                                        <tr class="bg-zinc-50 border-b border-zinc-100 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                                            <th class="px-6 py-3.5">文章标题</th>
+                                            <th class="px-6 py-3.5">所属系列 ➔ 子分类</th>
+                                            <th class="px-6 py-3.5">权重 ➔ 浏览 ➔ 状态</th>
+                                            <th class="px-6 py-3.5 text-right">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="admin-posts-table" class="divide-y divide-zinc-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="panel-editor" class="admin-panel-content space-y-6 hidden">
+                        <div class="border-b border-zinc-100 pb-3">
+                            <h2 id="editor-title" class="text-xl font-bold text-zinc-900 tracking-tight">撰写新教程</h2>
+                            <p class="text-xs text-zinc-400 mt-1">使用 Vditor 所见即所得编辑器进行长文排版创作</p>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-xl border border-zinc-200/60 shadow-sm space-y-5 relative">
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">唯一 ID (不可修改)</label>
+                                    <input type="text" id="admin-id" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="例如: advanced-markdown">
+                                </div>
+                                <div class="sm:col-span-3">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">文章标题</label>
+                                    <input type="text" id="admin-title" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="请输入文章主标题">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">所属大系列导航</label>
+                                    <select id="admin-series" class="w-full border border-zinc-200 rounded-lg px-3.5 h-10 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none bg-white"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">二级子分类选择</label>
+                                    <select id="admin-category" class="w-full border border-zinc-200 rounded-lg px-3.5 h-10 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none bg-white"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">排序权重 (数字越大越靠前)</label>
+                                    <input type="number" id="admin-weight" class="w-full border border-zinc-200 rounded-lg px-3.5 h-10 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" value="0">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">发布显示状态</label>
+                                    <select id="admin-status" class="w-full border border-zinc-200 rounded-lg px-3.5 h-10 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none bg-white">
+                                        <option value="publish">🟢 公开发布 (Publish)</option>
+                                        <option value="draft">🔴 隐藏草稿 (Draft - 仅供秘密链接预览)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <label class="flex items-center gap-2 text-xs font-semibold text-zinc-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-lg cursor-pointer">
+                                    <input type="checkbox" id="admin-pinned" class="rounded border-zinc-300">
+                                    📌 置顶（优先于权重与日期，始终显示在列表最前）
+                                </label>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">文章摘要说明</label>
+                                    <input type="text" id="admin-summary" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="请输入文章摘要">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">首页特色封面图 URL</label>
+                                    <div class="flex gap-2">
+                                        <input type="text" id="admin-cover" class="flex-grow border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="https://images.blogs.nyc.mn/xxx.png">
+                                        <button onclick="triggerCoverUpload()" class="bg-zinc-800 hover:bg-zinc-900 text-white text-xs px-4 rounded-lg font-bold transition-all shrink-0">上传</button>
+                                    </div>
+                                    <input type="file" id="cover-file-input" accept="image/*" class="hidden" onchange="handleCoverFileSelected()">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">文章标签（用英文逗号分隔，例如：Cloudflare,教程,D1）</label>
+                                    <input type="text" id="admin-tags" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="Cloudflare, 教程, D1">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">付费价格（元，0 为免费）</label>
+                                    <input type="number" id="admin-price" min="0" step="0.01" class="w-full border border-zinc-200 rounded-lg px-3.5 h-10 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" value="0">
+                                </div>
+                                <div class="sm:col-span-2 flex items-end">
+                                    <p class="text-[11px] text-zinc-400 leading-relaxed pb-2">
+                                        💡 设为付费后，请在正文中插入 <code class="bg-zinc-100 px-1 py-0.5 rounded">&lt;!--paywall--&gt;</code> 标记：标记前的内容游客可免费阅读，标记后的内容需支付宝扫码支付后才能解锁查看。未插入标记时，整篇正文都视为付费内容。
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">正文编辑器</label>
+                                <div id="vditor-container" class="w-full"></div>
+                            </div>
+                            
+                            <div class="sticky bottom-0 bg-white/95 backdrop-blur-sm py-4 border-t border-zinc-100 z-40 flex justify-end gap-3">
+                                <button onclick="cancelEdit()" class="border border-zinc-200 hover:bg-zinc-50 text-zinc-600 px-5 py-2 rounded-lg text-sm font-medium transition-colors">
+                                    取消重置
+                                </button>
+                                <button onclick="publishPost()" id="publish-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg text-sm font-semibold transition-all shadow-sm">
+                                    直接发布（瞬间生效）
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="panel-config" class="admin-panel-content space-y-6 hidden">
+                        <div class="border-b border-zinc-100 pb-3">
+                            <h2 class="text-xl font-bold text-zinc-900 tracking-tight">自定义站点全局配置与大系列文案</h2>
+                            <p class="text-xs text-zinc-400 mt-1">在线管理您的一二级目导航、网站名、右上角工具外链及全局排版</p>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-xl border border-zinc-100 shadow-sm space-y-6">
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">R2 存储桶公网访问域名</label>
+                                <input type="text" id="config-r2-domain" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="例如: https://images.blogs.nyc.mn">
+                                <span class="text-[10px] text-zinc-400 block mt-1">用于在前后台提取并加载存放在 R2 中的文章内容及媒体文件。</span>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">网站主标题（Title）</label>
+                                <input type="text" id="config-title" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all">
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">副标题 / 描述说明（Slogan）</label>
+                                <input type="text" id="config-subtitle" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all">
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">全局大系列导航栏列表（用英文逗号隔开）</label>
+                                <input type="text" id="config-series" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all">
+                                <span class="text-[10px] text-zinc-400 block mt-1">示例：科学上网, 谷歌系列, NAS系列</span>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">二级子分类标签列表（用英文逗号隔开）</label>
+                                <input type="text" id="config-categories" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all">
+                                <span class="text-[10px] text-zinc-400 block mt-1">示例：技术, 教程, 随笔, 思考</span>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">全局卡片排版模式</label>
+                                <select id="config-layout-mode" class="w-full border border-zinc-200 rounded-lg px-4 h-11 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all bg-white">
+                                    <option value="standard">图片 + 标题 + 摘要 (标准样式)</option>
+                                    <option value="simple">图片 + 标题 (极简缩略样式)</option>
+                                </select>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">右侧侧边栏“热门文章”最大推荐展示数量</label>
+                                <input type="number" id="config-popular-limit" min="1" max="20" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" value="5">
+                                <span class="text-[10px] text-zinc-400 block mt-1">控制首页侧边栏最受欢迎教程的加载条数。</span>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">右上角外链导航 (格式: 名称, 链接，一行一个)</label>
+                                <textarea id="config-nav-links" rows="4" class="w-full border border-zinc-200 rounded-xl p-4 text-[16px] md:text-xs font-mono focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="订阅转换, https://sub.blogs.nyc.mn&#10;IP查询, https://ip.blogs.nyc.mn"></textarea>
+                                <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-100 text-[11px] text-zinc-400 leading-relaxed mt-1">
+                                    <span class="font-bold text-zinc-500">💡 书写说明：</span>每一行代表一个链接，请使用 <strong>英文半角逗号</strong> <code class="bg-white px-1 py-0.5 rounded border border-zinc-200">,</code> 隔开名称和链接。
+                                </div>
+                            </div>
+
+                            <div class="pt-2 border-t border-zinc-100 space-y-1.5">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">页脚版权文字</label>
+                                <input type="text" id="config-copyright" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="© 2026 blogs.nyc.mn">
+                                <span class="text-[10px] text-zinc-400 block mt-1">显示在前台页脚左侧，留空则使用默认文案。</span>
+                            </div>
+
+                            <div class="pt-2 border-t border-zinc-100">
+                                <h3 class="text-sm font-bold text-zinc-900 mb-3 mt-4">🖼️ 图片文字水印</h3>
+                                <div class="bg-amber-50 border border-amber-200 p-3 rounded-lg text-[11px] text-amber-700 leading-relaxed mb-3">
+                                    ⚠️ 限制说明：Cloudflare Pages Functions 的 edge runtime 没有 node-canvas / sharp 等像素级图像处理库，服务端 <code class="bg-white px-1 rounded">functions/api/upload.js</code> 无法直接在图片上合成文字水印。这里的配置会被<strong>后台上传时的浏览器端 Canvas</strong> 读取，在您的浏览器本地把水印绘制到图片上之后，再把处理好的图片上传到 R2（见下方「撰写新教程」里的图片上传按钮与 Vditor 粘贴上传）。
+                                </div>
+                                <div class="space-y-4">
+                                    <label class="flex items-center gap-2 text-xs font-semibold text-zinc-600">
+                                        <input type="checkbox" id="config-watermark-enabled" class="rounded border-zinc-300">
+                                        启用图片文字水印（浏览器端合成）
+                                    </label>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div class="space-y-1.5">
+                                            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">水印文字内容</label>
+                                            <input type="text" id="config-watermark-text" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="例如：blogs.nyc.mn">
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">水印位置</label>
+                                            <select id="config-watermark-position" class="w-full border border-zinc-200 rounded-lg px-4 h-11 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all bg-white">
+                                                <option value="br">右下角</option>
+                                                <option value="center">居中</option>
+                                                <option value="bl">左下角</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">字体大小（px）</label>
+                                            <input type="number" id="config-watermark-font-size" min="8" max="200" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" value="24">
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">透明度（0 ~ 1）</label>
+                                            <input type="number" id="config-watermark-opacity" min="0" max="1" step="0.05" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" value="0.5">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-2 border-t border-zinc-100">
+                                <h3 class="text-sm font-bold text-zinc-900 mb-3 mt-4">🗜️ 图片压缩参数</h3>
+                                <div class="bg-amber-50 border border-amber-200 p-3 rounded-lg text-[11px] text-amber-700 leading-relaxed mb-3">
+                                    ⚠️ 限制说明：edge runtime 默认没有内置的图片压缩能力（没有 sharp 等库）。此处仅保存压缩参数，真正的压缩/尺寸调整在「撰写新教程」上传图片时由<strong>浏览器端 Canvas</strong> 读取这两个参数后完成，服务端 <code class="bg-white px-1 rounded">upload.js</code> 只负责接收已经处理好的图片文件。
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div class="space-y-1.5">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">压缩质量（1-100）</label>
+                                        <input type="number" id="config-compress-quality" min="1" max="100" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" value="80">
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">最大宽度（px）</label>
+                                        <input type="number" id="config-compress-max-width" min="200" max="10000" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" value="1600">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end pt-4 border-t border-zinc-100">
+                                <button onclick="saveSiteConfig()" id="save-config-btn" class="bg-zinc-900 hover:bg-zinc-800 text-white px-5 py-2.5 rounded-lg text-xs font-semibold transition-all shadow-sm">
+                                    更新配置（瞬间生效）
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="panel-payments" class="admin-panel-content space-y-6 hidden">
+                        <div class="border-b border-zinc-100 pb-3">
+                            <h2 class="text-xl font-bold text-zinc-900 tracking-tight">支付设置</h2>
+                            <p class="text-xs text-zinc-400 mt-1">集中管理支付宝当面付 / 易支付 / HashPay / Stripe 四种支付渠道的开关与参数，游客付费墙会自动列出已启用且配置完整的渠道</p>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-xl border border-zinc-100 shadow-sm space-y-6">
+                            <div class="pt-2 space-y-4">
+                                <h3 class="text-sm font-bold text-zinc-900 mb-1">💰 支付宝当面付（扫码支付）</h3>
+                                <label class="flex items-center gap-2 text-xs font-semibold text-zinc-600">
+                                    <input type="checkbox" id="config-alipay-enabled" class="rounded border-zinc-300">
+                                    启用支付宝当面付
+                                </label>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">支付宝 APPID</label>
+                                    <input type="text" id="config-alipay-appid" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="2021xxxxxxxxxxxx">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">应用私钥（RSA2，PKCS8 格式）</label>
+                                    <textarea id="config-alipay-private-key" rows="4" class="w-full border border-zinc-200 rounded-xl p-4 text-[16px] md:text-xs font-mono focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="仅粘贴密钥内容，不含 -----BEGIN/END----- 头尾"></textarea>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">支付宝公钥</label>
+                                    <textarea id="config-alipay-public-key" rows="4" class="w-full border border-zinc-200 rounded-xl p-4 text-[16px] md:text-xs font-mono focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="在支付宝开放平台「应用公钥证书」或密钥管理里获取"></textarea>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">网关地址（一般无需修改）</label>
+                                    <input type="text" id="config-alipay-gateway" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="https://openapi.alipay.com/gateway.do">
+                                </div>
+                                <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-100 text-[11px] text-zinc-400 leading-relaxed">
+                                    <span class="font-bold text-zinc-500">💡 获取方式：</span>登录<a href="https://open.alipay.com" target="_blank" class="text-amber-600 underline">支付宝开放平台</a> → 创建网页/移动应用 → 开通「当面付」能力 → 在「开发设置」中配置应用公钥并获取支付宝公钥，私钥由密钥生成工具本地生成。密钥只会保存在您自己的 D1 数据库中，不会外传。异步通知地址固定为 <code class="bg-white px-1 rounded">/api/pay-notify</code>，无需手动配置。
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-zinc-100 space-y-4">
+                                <h3 class="text-sm font-bold text-zinc-900 mb-1">🟢 易支付 / 码支付类第三方接口</h3>
+                                <label class="flex items-center gap-2 text-xs font-semibold text-zinc-600">
+                                    <input type="checkbox" id="config-epay-enabled" class="rounded border-zinc-300">
+                                    启用易支付
+                                </label>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">接口地址（Api Url）</label>
+                                    <input type="text" id="config-epay-api-url" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="https://your-epay-domain.com">
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div class="space-y-1.5">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">商户 PID</label>
+                                        <input type="text" id="config-epay-pid" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="1000">
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">商户密钥 Key</label>
+                                        <input type="text" id="config-epay-key" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="商户密钥">
+                                    </div>
+                                </div>
+                                <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-100 text-[11px] text-zinc-400 leading-relaxed">
+                                    <span class="font-bold text-zinc-500">💡 签名算法：</span>MD5(按 key 升序排列的参数拼接 + 商户密钥)，与绝大多数易支付/码支付系统（V1 页面跳转方式）兼容。下单后会在新窗口打开 <code class="bg-white px-1 rounded">{接口地址}/submit.php</code>，异步通知地址固定为 <code class="bg-white px-1 rounded">/api/pay-epay-notify</code>。
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-zinc-100 space-y-4">
+                                <h3 class="text-sm font-bold text-zinc-900 mb-1">🪙 HashPay（加密货币支付）</h3>
+                                <label class="flex items-center gap-2 text-xs font-semibold text-zinc-600">
+                                    <input type="checkbox" id="config-hashpay-enabled" class="rounded border-zinc-300">
+                                    启用 HashPay
+                                </label>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">接口地址（Api Url）</label>
+                                    <input type="text" id="config-hashpay-api-url" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="https://your-hashpay-domain.com">
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div class="space-y-1.5">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">商户 ID（Merchant ID）</label>
+                                        <input type="text" id="config-hashpay-merchant-id" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="merchant_xxx">
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">API Key</label>
+                                        <input type="text" id="config-hashpay-api-key" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="API Key">
+                                    </div>
+                                </div>
+                                <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-100 text-[11px] text-zinc-400 leading-relaxed">
+                                    <span class="font-bold text-zinc-500">💡 签名算法：</span>HMAC-SHA256（密钥为 API Key），edge runtime 使用 Web Crypto 原生实现，无需解析 RSA 证书。若您对接的 HashPay/数字货币网关使用了不同的签名协议，请按其文档调整 <code class="bg-white px-1 rounded">functions/api/_hashpay.js</code>。回调地址固定为 <code class="bg-white px-1 rounded">/api/pay-hashpay-notify</code>。
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-zinc-100 space-y-4">
+                                <h3 class="text-sm font-bold text-zinc-900 mb-1">💳 Stripe（国际信用卡支付）</h3>
+                                <label class="flex items-center gap-2 text-xs font-semibold text-zinc-600">
+                                    <input type="checkbox" id="config-stripe-enabled" class="rounded border-zinc-300">
+                                    启用 Stripe
+                                </label>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">Secret Key</label>
+                                    <input type="text" id="config-stripe-secret-key" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="sk_live_... / sk_test_...">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">Webhook Signing Secret</label>
+                                    <input type="text" id="config-stripe-webhook-secret" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="whsec_...">
+                                </div>
+                                <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-100 text-[11px] text-zinc-400 leading-relaxed">
+                                    <span class="font-bold text-zinc-500">💡 获取方式：</span>登录 <a href="https://dashboard.stripe.com" target="_blank" class="text-amber-600 underline">Stripe Dashboard</a> → 开发者 → API 密钥 获取 Secret Key；在「Webhook」中新增端点 <code class="bg-white px-1 rounded">{您的域名}/api/pay-stripe-notify</code>，监听 <code class="bg-white px-1 rounded">checkout.session.completed</code> 事件，创建后获取 Signing Secret 填入上方。本功能使用 Checkout Session 模式，服务端用 fetch 直接调用 Stripe REST API，不依赖 stripe-node SDK。
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end pt-4 border-t border-zinc-100">
+                                <button onclick="saveSiteConfig()" id="save-payments-btn" class="bg-zinc-900 hover:bg-zinc-800 text-white px-5 py-2.5 rounded-lg text-xs font-semibold transition-all shadow-sm">
+                                    更新支付设置（瞬间生效）
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="panel-orders" class="admin-panel-content space-y-6 hidden">
+                        <div class="border-b border-zinc-100 pb-3">
+                            <h2 class="text-xl font-bold text-zinc-900 tracking-tight">订单管理</h2>
+                            <p class="text-xs text-zinc-400 mt-1">查看全部付费解锁订单，支持按状态筛选、分页浏览，以及人工对账时手动标记为已支付</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-white p-4 rounded-xl border border-zinc-100 shadow-sm">
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">筛选状态</label>
+                                <select id="orders-filter-status" onchange="refreshOrdersTable(1)" class="w-full border border-zinc-200 rounded-lg px-3 py-1.5 text-[16px] md:text-xs focus:outline-indigo-500 bg-white">
+                                    <option value="">全部状态</option>
+                                    <option value="pending">待支付 (pending)</option>
+                                    <option value="paid">已支付 (paid)</option>
+                                    <option value="expired">已过期 (expired)</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2 flex items-end justify-end">
+                                <button onclick="refreshOrdersTable(1)" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">🔄 刷新列表</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl border border-zinc-100 shadow-sm overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm text-zinc-600">
+                                    <thead>
+                                        <tr class="bg-zinc-50 border-b border-zinc-100 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                                            <th class="px-6 py-3.5">文章标题</th>
+                                            <th class="px-6 py-3.5">金额</th>
+                                            <th class="px-6 py-3.5">渠道</th>
+                                            <th class="px-6 py-3.5">状态</th>
+                                            <th class="px-6 py-3.5">创建时间</th>
+                                            <th class="px-6 py-3.5">支付时间</th>
+                                            <th class="px-6 py-3.5 text-right">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="admin-orders-table" class="divide-y divide-zinc-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div id="orders-pagination-container" class="flex justify-center items-center gap-1.5 pt-4"></div>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="password-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-2xl w-80 shadow-lg space-y-4">
+            <h3 class="text-base font-bold text-zinc-900">修改后台管理密码</h3>
+            <input type="password" id="new-password" class="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm focus:outline-indigo-500" placeholder="请输入新密码">
+            <div class="flex justify-end gap-2">
+                <button onclick="closePasswordModal()" class="text-zinc-500 text-xs hover:underline px-3 py-1">取消</button>
+                <button onclick="submitChangePassword()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-4 py-1.5 rounded-lg transition-all">确定修改</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let vditorInstance = null;
+        let R2_DOMAIN = "";
+        // 后台表格里展示的文章标题/系列/分类同样来自管理员输入，拼接进 innerHTML 前转义，
+        // 防止某篇文章标题恰好含有 <img onerror=...> 之类内容时在后台自己的列表里被当作 HTML 解析执行。
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        let activeCategories = [];       
+        let activeSeriesList = [];       
+        let dbNavMeta = {};              
+        let isEditing = false;
+        let mobileSidebarOpen = false; 
+        let WATERMARK_CONFIG = { enabled: false, text: '', position: 'br', fontSize: 24, opacity: 0.5 };
+        let COMPRESS_CONFIG = { quality: 0.8, maxWidth: 1600 };
+        let ordersCurrentPage = 1;
+
+        window.addEventListener('load', async () => {
+            const password = getActivePassword();
+            if (password) {
+                document.getElementById('admin-login-view').classList.add('hidden');
+                document.getElementById('admin-main-view').classList.remove('hidden');
+                await loadSiteConfig();
+                await refreshAdminTable();
+                initVditor();
+            } else {
+                document.getElementById('admin-login-view').classList.remove('hidden');
+                document.getElementById('admin-main-view').classList.add('hidden');
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            const viewport = document.querySelector('meta[name="viewport"]');
+            if (viewport) {
+                viewport.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0');
+            }
+        });
+
+        function toggleMobileSidebar() {
+            const sidebar = document.querySelector('aside');
+            const overlay = document.getElementById('sidebar-overlay');
+            if (!sidebar || !overlay) return;
+
+            if (mobileSidebarOpen) {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+                mobileSidebarOpen = false;
+            } else {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+                mobileSidebarOpen = true;
+            }
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.admin-panel-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.className = "w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 border border-transparent";
+            });
+
+            const activeBtnMap = {
+                'panel-posts': 'menu-btn-posts',
+                'panel-editor': 'menu-btn-editor',
+                'panel-payments': 'menu-btn-payments',
+                'panel-orders': 'menu-btn-orders',
+                'panel-config': 'menu-btn-config'
+            };
+            const activeBtn = document.getElementById(activeBtnMap[tabId]);
+            if (activeBtn) {
+                activeBtn.className = "w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-bold tracking-wide transition-all bg-amber-500/10 text-amber-600 border border-amber-500/20 shadow-sm";
+            }
+
+            if (mobileSidebarOpen) {
+                toggleMobileSidebar();
+            }
+
+            if (tabId === 'panel-orders') {
+                refreshOrdersTable(1);
+            }
+        }
+
+        async function verifyAndLogin() {
+            const password = safeGetValue('admin-pass');
+            if (!password) { alert('密码不可为空'); return; }
+
+            try {
+                const res = await fetch('./api/auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: "login", password })
+                });
+
+                if (res.ok) {
+                    localStorage.setItem('admin_password', password);
+                    document.getElementById('admin-login-view').classList.add('hidden');
+                    document.getElementById('admin-main-view').classList.remove('hidden');
+                    await loadSiteConfig();
+                    await refreshAdminTable();
+                    initVditor();
+                } else {
+                    alert('验证失败');
+                }
+            } catch (err) {
+                alert('登录异常: ' + err.message);
+            }
+        }
+
+        function getActivePassword() { return localStorage.getItem('admin_password'); }
+
+        function logoutAdmin() {
+            localStorage.removeItem('admin_password');
+            const pInput = document.getElementById('admin-pass');
+            if (pInput) pInput.value = '';
+            document.getElementById('admin-main-view').classList.add('hidden');
+            document.getElementById('admin-login-view').classList.remove('hidden');
+        }
+
+        async function loadSiteConfig() {
+            try {
+                const res = await fetch('./api/config?_t=' + Date.now(), {
+                    headers: { 'Authorization': getActivePassword() }
+                });
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                
+                const title = data.site_title || "Blogs.nyc.mn";
+                activeCategories = JSON.parse(data.site_categories || '["技术","教程","随笔","思考"]');
+                activeSeriesList = JSON.parse(data.site_series || '["科学上网","谷歌系列","NAS系列"]');
+                const rawNavLinks = JSON.parse(data.site_nav_links || '[{"name": "订阅转换", "url": "https://sub.blogs.nyc.mn"}]');
+                globalLayoutMode = data.site_layout_mode || "standard";
+                const sitePopularLimit = data.site_popular_limit || "5";
+                
+                R2_DOMAIN = data.site_r2_domain || "";
+
+                document.title = title + " - 后台控制面板";
+
+                const sidebarTitle = document.getElementById('sidebar-site-title');
+                if (sidebarTitle) {
+                    sidebarTitle.innerText = title + ' 后台';
+                }
+
+                document.getElementById('config-title').value = title;
+                document.getElementById('config-subtitle').value = data.site_subtitle || "无服务器数字花园";
+                document.getElementById('config-categories').value = activeCategories.join(', ');
+                document.getElementById('config-series').value = activeSeriesList.join(', ');
+                document.getElementById('config-nav-links').value = rawNavLinks.map(item => `${item.name}, ${item.url}`).join('\n');
+                document.getElementById('config-r2-domain').value = R2_DOMAIN;
+                
+                setSelectValue('config-layout-mode', globalLayoutMode);
+                document.getElementById('config-popular-limit').value = sitePopularLimit;
+
+                document.getElementById('config-alipay-enabled').checked = data.alipay_enabled === '1';
+                document.getElementById('config-alipay-appid').value = data.alipay_app_id || '';
+                document.getElementById('config-alipay-private-key').value = data.alipay_private_key || '';
+                document.getElementById('config-alipay-public-key').value = data.alipay_public_key || '';
+                document.getElementById('config-alipay-gateway').value = data.alipay_gateway || 'https://openapi.alipay.com/gateway.do';
+
+                document.getElementById('config-epay-enabled').checked = data.epay_enabled === '1';
+                document.getElementById('config-epay-api-url').value = data.epay_api_url || '';
+                document.getElementById('config-epay-pid').value = data.epay_pid || '';
+                document.getElementById('config-epay-key').value = data.epay_key || '';
+
+                document.getElementById('config-hashpay-enabled').checked = data.hashpay_enabled === '1';
+                document.getElementById('config-hashpay-api-url').value = data.hashpay_api_url || '';
+                document.getElementById('config-hashpay-merchant-id').value = data.hashpay_merchant_id || '';
+                document.getElementById('config-hashpay-api-key').value = data.hashpay_api_key || '';
+
+                document.getElementById('config-stripe-enabled').checked = data.stripe_enabled === '1';
+                document.getElementById('config-stripe-secret-key').value = data.stripe_secret_key || '';
+                document.getElementById('config-stripe-webhook-secret').value = data.stripe_webhook_secret || '';
+
+                document.getElementById('config-copyright').value = data.site_copyright || '© 2026 blogs.nyc.mn';
+
+                document.getElementById('config-watermark-enabled').checked = data.watermark_enabled === '1';
+                document.getElementById('config-watermark-text').value = data.watermark_text || '';
+                setSelectValue('config-watermark-position', data.watermark_position || 'br');
+                document.getElementById('config-watermark-font-size').value = data.watermark_font_size || '24';
+                document.getElementById('config-watermark-opacity').value = data.watermark_opacity || '0.5';
+
+                document.getElementById('config-compress-quality').value = data.compress_quality || '80';
+                document.getElementById('config-compress-max-width').value = data.compress_max_width || '1600';
+
+                // 缓存到全局变量，供上传图片时浏览器端 Canvas 压缩/加水印使用
+                WATERMARK_CONFIG = {
+                    enabled: data.watermark_enabled === '1',
+                    text: data.watermark_text || '',
+                    position: data.watermark_position || 'br',
+                    fontSize: parseInt(data.watermark_font_size) || 24,
+                    opacity: data.watermark_opacity !== undefined ? parseFloat(data.watermark_opacity) : 0.5,
+                };
+                COMPRESS_CONFIG = {
+                    quality: (parseInt(data.compress_quality) || 80) / 100,
+                    maxWidth: parseInt(data.compress_max_width) || 1600,
+                };
+
+                fillCategorySelect();
+                fillSeriesSelect();
+                fillAdminFilterSelects(); 
+
+            } catch (err) {
+                console.error("加载全局配置出错:", err);
+                activeCategories = ["技术", "教程", "随笔", "思考"];
+                activeSeriesList = ["科学上网", "谷歌系列", "NAS系列"];
+                fillCategorySelect();
+                fillSeriesSelect();
+                fillAdminFilterSelects();
+            }
+        }
+
+        function fillCategorySelect() {
+            const select = document.getElementById('admin-category');
+            if (!select) return;
+            select.innerHTML = '';
+            activeCategories.forEach(cat => {
+                select.innerHTML += `<option value="${cat}">${cat}</option>`;
+            });
+            select.innerHTML += `<option value="未分类">未分类</option>`;
+        }
+
+        function fillSeriesSelect() {
+            const select = document.getElementById('admin-series');
+            if (!select) return;
+            select.innerHTML = '';
+            activeSeriesList.forEach(series => {
+                select.innerHTML += `<option value="${series}">${series}</option>`;
+            });
+            select.innerHTML += `<option value="默认系列">默认系列</option>`;
+        }
+
+        function fillAdminFilterSelects() {
+            const sSelect = document.getElementById('admin-filter-series');
+            if (sSelect) {
+                sSelect.innerHTML = '<option value="">全部大系列</option>';
+                activeSeriesList.forEach(s => {
+                    sSelect.innerHTML += `<option value="${s}">${s}</option>`;
+                });
+            }
+            const cSelect = document.getElementById('admin-filter-category');
+            if (cSelect) {
+                cSelect.innerHTML = '<option value="">全部子分类</option>';
+                activeCategories.forEach(c => {
+                    cSelect.innerHTML += `<option value="${c}">${c}</option>`;
+                });
+            }
+        }
+
+        function safeGetValue(id) {
+            const el = document.getElementById(id);
+            return el ? el.value : "";
+        }
+
+        function setSelectValue(id, val) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            let exists = false;
+            for (let i = 0; i < el.options.length; i++) {
+                if (el.options[i].value === val) { exists = true; break; }
+            }
+            if (!exists && val) {
+                const opt = document.createElement('option');
+                opt.value = opt.text = val;
+                el.add(opt);
+            }
+            el.value = val;
+        }
+
+        function triggerCoverUpload() { document.getElementById('cover-file-input').click(); }
+
+        async function handleCoverFileSelected() {
+            const fileInput = document.getElementById('cover-file-input');
+            if (fileInput.files.length === 0) return;
+            const file = fileInput.files[0];
+            const uploadBtn = document.querySelector('button[onclick="triggerCoverUpload()"]');
+            
+            uploadBtn.innerText = '传中...';
+            uploadBtn.disabled = true;
+
+            const url = await uploadImageViaVditor(file); 
+            if (url) document.getElementById('admin-cover').value = url; 
+            
+            uploadBtn.innerText = '上传';
+            uploadBtn.disabled = false;
+            fileInput.value = ''; 
+        }
+
+        async function saveSiteConfig() {
+            const password = getActivePassword();
+            const title = safeGetValue('config-title').trim();
+            const subtitle = safeGetValue('config-subtitle').trim();
+            const categoriesStr = safeGetValue('config-categories').trim();
+            const seriesStr = safeGetValue('config-series').trim();
+            const navLinksStr = safeGetValue('config-nav-links').trim(); 
+            const site_layout_mode = document.getElementById('config-layout-mode').value;
+            const site_popular_limit = safeGetValue('config-popular-limit').trim() || "5";
+            const site_r2_domain = safeGetValue('config-r2-domain').trim();
+            const site_copyright = safeGetValue('config-copyright').trim() || '© 2026 blogs.nyc.mn';
+
+            const alipay_enabled = document.getElementById('config-alipay-enabled').checked;
+            const alipay_app_id = safeGetValue('config-alipay-appid').trim();
+            const alipay_private_key = safeGetValue('config-alipay-private-key').trim();
+            const alipay_public_key = safeGetValue('config-alipay-public-key').trim();
+            const alipay_gateway = safeGetValue('config-alipay-gateway').trim() || 'https://openapi.alipay.com/gateway.do';
+
+            const epay_enabled = document.getElementById('config-epay-enabled').checked;
+            const epay_api_url = safeGetValue('config-epay-api-url').trim();
+            const epay_pid = safeGetValue('config-epay-pid').trim();
+            const epay_key = safeGetValue('config-epay-key').trim();
+
+            const hashpay_enabled = document.getElementById('config-hashpay-enabled').checked;
+            const hashpay_api_url = safeGetValue('config-hashpay-api-url').trim();
+            const hashpay_merchant_id = safeGetValue('config-hashpay-merchant-id').trim();
+            const hashpay_api_key = safeGetValue('config-hashpay-api-key').trim();
+
+            const stripe_enabled = document.getElementById('config-stripe-enabled').checked;
+            const stripe_secret_key = safeGetValue('config-stripe-secret-key').trim();
+            const stripe_webhook_secret = safeGetValue('config-stripe-webhook-secret').trim();
+
+            const watermark_enabled = document.getElementById('config-watermark-enabled').checked;
+            const watermark_text = safeGetValue('config-watermark-text').trim();
+            const watermark_position = document.getElementById('config-watermark-position').value;
+            const watermark_font_size = safeGetValue('config-watermark-font-size').trim() || '24';
+            const watermark_opacity = safeGetValue('config-watermark-opacity').trim() || '0.5';
+
+            const compress_quality = safeGetValue('config-compress-quality').trim() || '80';
+            const compress_max_width = safeGetValue('config-compress-max-width').trim() || '1600';
+
+            const btn = document.getElementById('save-config-btn');
+            const btn2 = document.getElementById('save-payments-btn');
+
+            if (!title) { alert('主标题不可为空'); return; }
+            const categoriesArr = categoriesStr.split(',').map(c => c.trim()).filter(c => c.length > 0);
+            const seriesArr = seriesStr.split(',').map(c => c.trim()).filter(c => c.length > 0);
+
+            const navLinksArr = navLinksStr.split('\n').map(line => {
+                const parts = line.split(',');
+                const name = parts[0] ? parts[0].trim() : "";
+                const url = parts[1] ? parts[1].trim() : "";
+                return { name, url };
+            }).filter(item => item.name && item.url);
+
+            if (btn) { btn.innerText = '正在提交...'; btn.disabled = true; }
+            if (btn2) { btn2.innerText = '正在提交...'; btn2.disabled = true; }
+
+            try {
+                const res = await fetch('./api/config', {
+                    method: 'POST',
+                    headers: { 'Authorization': password, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        site_title: title,
+                        site_subtitle: subtitle,
+                        site_categories: categoriesArr,
+                        site_series: seriesArr,
+                        site_nav_links: navLinksArr,
+                        site_layout_mode,
+                        site_popular_limit,
+                        site_r2_domain,
+                        site_copyright,
+                        alipay_enabled,
+                        alipay_app_id,
+                        alipay_private_key,
+                        alipay_public_key,
+                        alipay_gateway,
+                        epay_enabled,
+                        epay_api_url,
+                        epay_pid,
+                        epay_key,
+                        hashpay_enabled,
+                        hashpay_api_url,
+                        hashpay_merchant_id,
+                        hashpay_api_key,
+                        stripe_enabled,
+                        stripe_secret_key,
+                        stripe_webhook_secret,
+                        watermark_enabled,
+                        watermark_text,
+                        watermark_position,
+                        watermark_font_size,
+                        watermark_opacity,
+                        compress_quality,
+                        compress_max_width
+                    })
+                });
+
+                if (!res.ok) throw new Error(await res.text());
+                alert('配置修改成功！');
+                await loadSiteConfig();
+            } catch (e) {
+                alert('修改失败，详细原因: ' + e.message);
+            } finally {
+                if (btn) { btn.innerText = '更新配置（瞬间生效）'; btn.disabled = false; }
+                if (btn2) { btn2.innerText = '更新支付设置（瞬间生效）'; btn2.disabled = false; }
+            }
+        }
+
+        function showChangePasswordModal() { document.getElementById('password-modal').classList.remove('hidden'); }
+        function closePasswordModal() { document.getElementById('password-modal').classList.add('hidden'); }
+
+        async function submitChangePassword() {
+            const password = getActivePassword();
+            const newPassword = safeGetValue('new-password').trim();
+            if (!newPassword) { alert('新密码不可为空'); return; }
+
+            try {
+                const res = await fetch('./api/auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: "change_password", password, newPassword })
+                });
+
+                if (res.ok) {
+                    alert('密码已成功修改！请重新登录。');
+                    closePasswordModal();
+                    logoutAdmin();
+                } else {
+                    alert('修改失败');
+                }
+            } catch (err) {
+                alert('修改出错: ' + err.message);
+            }
+        }
+
+        function initVditor() {
+            if (vditorInstance) return;
+            vditorInstance = new Vditor('vditor-container', {
+                height: 500,
+                mode: 'wysiwyg',
+                placeholder: "撰写教程...支持拖拽粘贴截图自动无感上传至 R2 并排版呈现！",
+                cache: { enable: false },
+                toolbarConfig: { pin: true },
+                toolbar: [
+                    "emoji", "headings", "bold", "italic", "strike", "link", "|",
+                    "list", "ordered-list", "check", "outdent", "indent", "|",
+                    "quote", "line", "code", "inline-code", "insert-after", "insert-before", "|",
+                    "table", "|",
+                    "undo", "redo", "|",
+                    "edit-mode", "html", "preview", "both", "fullscreen"
+                ],
+                upload: {
+                    accept: 'image/*',
+                    handler: async (files) => {
+                        const file = files[0];
+                        const url = await uploadImageViaVditor(file);
+                        if (url) { vditorInstance.insertValue(`![图片描述](${url})`); }
+                        return null;
+                    }
+                }
+            });
+        }
+
+        // ---- 前端图片压缩 + 文字水印 ----
+        // 限制说明：Cloudflare Pages Functions 的 edge runtime 没有 node-canvas / sharp 等像素级图像处理库，
+        // 服务端 functions/api/upload.js 无法直接在图片上做像素级压缩或合成水印。
+        // 变通方案：压缩质量/最大宽度/水印文字等参数仍保存在后台「站点全局配置」中（经 /api/config 下发），
+        // 但真正的压缩与水印合成改为在管理员浏览器本地用 Canvas API 完成，处理好之后再上传到 /api/upload。
+        function loadImageFromFile(file) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                const url = URL.createObjectURL(file);
+                img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+                img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+                img.src = url;
+            });
+        }
+
+        function watermarkPositionXY(pos, canvasW, canvasH, textW, textH, margin) {
+            if (pos === 'center') return { x: (canvasW - textW) / 2, y: (canvasH + textH) / 2 };
+            if (pos === 'bl') return { x: margin, y: canvasH - margin };
+            return { x: canvasW - textW - margin, y: canvasH - margin }; // 默认右下角 br
+        }
+
+        async function processImageBeforeUpload(file) {
+            if (!file || !file.type || !file.type.startsWith('image/')) return file;
+            if (file.type === 'image/svg+xml' || file.type === 'image/gif') return file; // 矢量图/动图不处理，避免破坏效果
+
+            try {
+                const img = await loadImageFromFile(file);
+                const maxWidth = COMPRESS_CONFIG.maxWidth || 1600;
+                let targetW = img.width;
+                let targetH = img.height;
+                if (targetW > maxWidth) {
+                    targetH = Math.round(targetH * (maxWidth / targetW));
+                    targetW = maxWidth;
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = targetW;
+                canvas.height = targetH;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, targetW, targetH);
+
+                if (WATERMARK_CONFIG.enabled && WATERMARK_CONFIG.text) {
+                    const fontSize = WATERMARK_CONFIG.fontSize || 24;
+                    ctx.font = `bold ${fontSize}px sans-serif`;
+                    ctx.textBaseline = 'alphabetic';
+                    ctx.fillStyle = `rgba(255,255,255,${WATERMARK_CONFIG.opacity})`;
+                    ctx.strokeStyle = `rgba(0,0,0,${Math.min(1, WATERMARK_CONFIG.opacity + 0.2)})`;
+                    ctx.lineWidth = Math.max(1, Math.round(fontSize / 12));
+                    const textW = ctx.measureText(WATERMARK_CONFIG.text).width;
+                    const margin = Math.max(8, Math.round(fontSize * 0.6));
+                    const pos = watermarkPositionXY(WATERMARK_CONFIG.position, targetW, targetH, textW, fontSize, margin);
+                    ctx.strokeText(WATERMARK_CONFIG.text, pos.x, pos.y);
+                    ctx.fillText(WATERMARK_CONFIG.text, pos.x, pos.y);
+                }
+
+                const outputType = (file.type === 'image/png' || file.type === 'image/webp') ? file.type : 'image/jpeg';
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, outputType, COMPRESS_CONFIG.quality || 0.8));
+                if (!blob) return file;
+
+                const ext = outputType === 'image/png' ? 'png' : (outputType === 'image/webp' ? 'webp' : 'jpg');
+                const newName = file.name.replace(/\.[^.]+$/, '') + '.' + ext;
+                return new File([blob], newName, { type: outputType });
+            } catch (e) {
+                console.error('图片本地压缩/水印处理失败，将直接上传原图:', e);
+                return file;
+            }
+        }
+
+        async function uploadImageViaVditor(file) {
+            const password = getActivePassword();
+            const processedFile = await processImageBeforeUpload(file);
+            const formData = new FormData();
+            formData.append('image', processedFile);
+
+            try {
+                const res = await fetch('./api/upload', {
+                    method: 'POST',
+                    headers: { 'Authorization': password },
+                    body: formData
+                });
+
+                if (!res.ok) throw new Error(await res.text());
+                const data = await res.json();
+
+                const urlObj = new URL(data.url);
+                R2_DOMAIN = urlObj.origin;
+                document.getElementById('config-r2-domain').value = R2_DOMAIN;
+
+                return data.url;
+            } catch (err) {
+                alert('图片同步到 R2 存储桶失败: ' + err.message);
+                return null;
+            }
+        }
+
+        async function refreshAdminTable() {
+            const tbody = document.getElementById('admin-posts-table');
+            if (!tbody) return;
+            tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-zinc-400 text-xs">正在读取数据库...</td></tr>';
+            
+            try {
+                const password = getActivePassword(); 
+                const response = await fetch('./api/posts?_t=' + Date.now(), {
+                    headers: { 'Authorization': password } 
+                });
+                const posts = await response.json();
+                window.allPosts = posts.results || posts;
+                renderAdminTableRows(window.allPosts);
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-red-500 text-xs">列表加载失败。</td></tr>';
+            }
+        }
+
+        function renderAdminTableRows(postsArray) {
+            const tbody = document.getElementById('admin-posts-table');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            if (postsArray.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-zinc-400 text-xs">无符合筛选条件的文章</td></tr>';
+                return;
+            }
+
+            postsArray.forEach((post) => {
+                const originalIndex = window.allPosts.findIndex(p => p.id === post.id);
+                const statusBadge = post.status === 'draft' 
+                    ? `<span class="bg-red-50 text-red-600 px-2 py-0.5 rounded text-[10px] font-bold">隐藏 (Draft)</span>`
+                    : `<span class="bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded text-[10px] font-bold">公开 (Publish)</span>`;
+
+                tbody.innerHTML += `
+                    <tr class="border-b border-zinc-100 hover:bg-zinc-50/50 transition-colors">
+                        <td class="px-6 py-3.5 font-semibold text-zinc-900">${escapeHtml(post.title)}</td>
+                        <td class="px-6 py-3.5"><span class="bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded text-xs font-semibold">${escapeHtml(post.series || '默认')} ➔ ${escapeHtml(post.category || '未分类')}</span></td>
+                        <td class="px-6 py-3.5 text-xs text-zinc-400">
+                            <span class="font-bold text-amber-600">⚓ ${post.weight || 0}</span> • 
+                            <span>👁️ ${post.views}</span> • 
+                            ${post.price_cents > 0 ? `<span class="font-bold text-rose-600">¥${(post.price_cents / 100).toFixed(2)}</span> • ` : ''}
+                            ${statusBadge}
+                        </td>
+                        <td class="px-6 py-3.5 text-right space-x-3">
+                            <a href="./index.html#/post/${post.id}" target="_blank" class="text-emerald-600 hover:text-emerald-800 font-semibold text-xs transition-all">查看 ↗</a>
+                            <button onclick="editPost(${originalIndex})" class="text-indigo-600 hover:text-indigo-800 font-semibold text-xs transition-colors">编辑</button>
+                            <button onclick="deletePost('${post.id}')" class="text-red-600 hover:text-red-800 font-semibold text-xs transition-all">删除</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function filterAdminTable() {
+            const query = safeGetValue('admin-filter-q').toLowerCase().trim();
+            const series = safeGetValue('admin-filter-series');
+            const category = safeGetValue('admin-filter-category');
+            const status = safeGetValue('admin-filter-status');
+
+            let filtered = window.allPosts || [];
+
+            if (query) { filtered = filtered.filter(p => p.title.toLowerCase().includes(query)); }
+            if (series) { filtered = filtered.filter(p => p.series === series); }
+            if (category) { filtered = filtered.filter(p => p.category === category); }
+            if (status) { filtered = filtered.filter(p => p.status === status); }
+
+            renderAdminTableRows(filtered);
+        }
+
+        function startNewPost() {
+            isEditing = false;
+            
+            const adminId = document.getElementById('admin-id');
+            if (adminId) { adminId.disabled = false; adminId.value = ''; }
+            const adminTitle = document.getElementById('admin-title');
+            if (adminTitle) adminTitle.value = '';
+            const adminSummary = document.getElementById('admin-summary');
+            if (adminSummary) adminSummary.value = '';
+            const adminCover = document.getElementById('admin-cover');
+            if (adminCover) adminCover.value = '';
+            const adminWeight = document.getElementById('admin-weight');
+            if (adminWeight) adminWeight.value = '0';
+            const adminPrice = document.getElementById('admin-price');
+            if (adminPrice) adminPrice.value = '0';
+            const adminPinned = document.getElementById('admin-pinned');
+            if (adminPinned) adminPinned.checked = false;
+            const adminTags = document.getElementById('admin-tags');
+            if (adminTags) adminTags.value = '';
+            
+            const adminSeries = document.getElementById('admin-series');
+            if (adminSeries) { adminSeries.value = activeSeriesList[0] || '默认系列'; }
+            const adminCategory = document.getElementById('admin-category');
+            if (adminCategory) { adminCategory.value = activeCategories[0] || '未分类'; }
+            const adminStatus = document.getElementById('admin-status');
+            if (adminStatus) adminStatus.value = 'publish';
+            
+            if (vditorInstance) { vditorInstance.setValue(''); }
+            
+            document.getElementById('editor-title').innerText = '撰写新教程';
+            document.getElementById('publish-btn').innerText = '直接发布（瞬间生效）';
+            
+            switchTab('panel-editor');
+        }
+
+        async function publishPost() {
+            const btn = document.getElementById('publish-btn');
+            try {
+                const password = getActivePassword();
+                const id = safeGetValue('admin-id').trim();
+                const title = safeGetValue('admin-title').trim(); 
+                const summary = safeGetValue('admin-summary').trim();
+                const cover = safeGetValue('admin-cover').trim();
+                const series = safeGetValue('admin-series') || '默认系列';
+                const category = safeGetValue('admin-category') || '未分类';
+                const status = safeGetValue('admin-status') || 'publish';
+                const weight = parseInt(safeGetValue('admin-weight')) || 0;
+                const price_cents = Math.round((parseFloat(safeGetValue('admin-price')) || 0) * 100);
+                const is_pinned = document.getElementById('admin-pinned') ? document.getElementById('admin-pinned').checked : false;
+                const tags = safeGetValue('admin-tags').trim();
+
+                if (!vditorInstance) {
+                    alert('系统检测到 Vditor 编辑器正在从云端加载中，请稍等 2 秒再试。');
+                    return;
+                }
+                const content = vditorInstance.getValue();
+
+                if (!id || !title || !content) {
+                    alert('请完整填写文章 ID、标题和正文内容！');
+                    return;
+                }
+
+                if (btn) {
+                    btn.innerText = '正在发布到 D1 与 R2...';
+                    btn.disabled = true; 
+                }
+
+                const res = await fetch('./api/posts', {
+                    method: 'POST',
+                    headers: { 'Authorization': password, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id, title, summary, content, category, cover, series, status, weight, price_cents, is_pinned, tags,
+                        layout_mode: globalLayoutMode, 
+                        date: new Date().toISOString().split('T')[0]
+                    })
+                });
+
+                if (!res.ok) throw new Error(await res.text());
+                alert('文章同步发布成功！');
+                
+                await refreshAdminTable();
+                startNewPost();
+                switchTab('panel-posts'); 
+
+            } catch (err) {
+                alert('【发布失败】详细错误信息:\n' + err.message);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerText = '直接发布（瞬间生效）';
+                }
+            }
+        }
+
+        async function editPost(index) {
+            try {
+                if (!window.allPosts || !window.allPosts[index]) {
+                    alert('系统找不到该行的数据，请刷新列表重试。');
+                    return;
+                }
+                const post = window.allPosts[index];
+
+                isEditing = true;
+                
+                document.getElementById('editor-title').innerText = `编辑教程: ${post.title || ''}`;
+                const pubBtn = document.getElementById('publish-btn');
+                if (pubBtn) pubBtn.innerText = '保存更新';
+                
+                const adminIdInput = document.getElementById('admin-id');
+                if (adminIdInput) { adminIdInput.value = post.id || ''; adminIdInput.disabled = true; }
+                
+                const adminTitle = document.getElementById('admin-title');
+                if (adminTitle) adminTitle.value = post.title || '';
+                const adminSummary = document.getElementById('admin-summary');
+                if (adminSummary) adminSummary.value = post.summary || '';
+                const adminPrice = document.getElementById('admin-price');
+                if (adminPrice) adminPrice.value = ((post.price_cents || 0) / 100).toFixed(2);
+                const adminCover = document.getElementById('admin-cover');
+                if (adminCover) adminCover.value = post.cover || '';
+                const adminWeight = document.getElementById('admin-weight');
+                if (adminWeight) adminWeight.value = post.weight || 0;
+                const adminPinnedEdit = document.getElementById('admin-pinned');
+                if (adminPinnedEdit) adminPinnedEdit.checked = !!post.is_pinned;
+                const adminTagsEdit = document.getElementById('admin-tags');
+                if (adminTagsEdit) adminTagsEdit.value = post.tags || '';
+                
+                setSelectValue('admin-series', post.series || '默认系列');
+                setSelectValue('admin-category', post.category || '未分类');
+                setSelectValue('admin-status', post.status || 'publish');
+
+                if (!vditorInstance) { alert('编辑器异常，请刷新页面。'); return; }
+                vditorInstance.setValue('正在从 R2 提取正文内容...');
+
+                switchTab('panel-editor');
+
+                const r2Base = R2_DOMAIN || window.location.origin;
+                const res = await fetch(`${r2Base}/posts/${post.id}.md?_t=` + Date.now());
+                if (!res.ok) throw new Error();
+                const text = await res.text();
+                vditorInstance.setValue(text);
+
+            } catch (e) {
+                alert('从 R2 读取正文失败，请确认跨域 CORS 策略已经正常设置。');
+                vditorInstance.setValue('');
+            }
+        }
+
+        async function deletePost(id) {
+            const password = getActivePassword();
+            if (!confirm(`警告：该操作将同时清除 D1 中的该文章记录，并物理清除该文章引用的 R2 媒体文件，是否继续？`)) return;
+
+            try {
+                const res = await fetch('./api/delete', {
+                    method: 'POST',
+                    headers: { 'Authorization': password, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                });
+
+                if (!res.ok) throw new Error(await res.text());
+                alert('文章和关联图片已完全物理销毁！');
+                await refreshAdminTable();
+            } catch (err) {
+                alert('删除失败: ' + err.message);
+            }
+        }
+
+        function cancelEdit() {
+            startNewPost();
+            switchTab('panel-posts');
+        }
+
+        // ---- 订单管理 ----
+        function channelLabel(ch) {
+            const map = { alipay: '支付宝', epay: '易支付', hashpay: 'HashPay', stripe: 'Stripe' };
+            return map[ch] || ch;
+        }
+
+        function statusBadgeHtml(status) {
+            if (status === 'paid') return '<span class="bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded text-[10px] font-bold">已支付</span>';
+            if (status === 'expired') return '<span class="bg-zinc-100 text-zinc-500 px-2 py-0.5 rounded text-[10px] font-bold">已过期</span>';
+            return '<span class="bg-amber-50 text-amber-600 px-2 py-0.5 rounded text-[10px] font-bold">待支付</span>';
+        }
+
+        function formatTs(ts) {
+            if (!ts) return '-';
+            const d = new Date(Number(ts));
+            if (isNaN(d.getTime())) return '-';
+            return d.toLocaleString();
+        }
+
+        async function refreshOrdersTable(page) {
+            ordersCurrentPage = page || ordersCurrentPage || 1;
+            const tbody = document.getElementById('admin-orders-table');
+            if (!tbody) return;
+            tbody.innerHTML = '<tr><td colspan="7" class="py-4 text-center text-zinc-400 text-xs">正在读取订单数据...</td></tr>';
+
+            try {
+                const password = getActivePassword();
+                const status = safeGetValue('orders-filter-status');
+                let url = `./api/orders?page=${ordersCurrentPage}&limit=20&_t=${Date.now()}`;
+                if (status) url += `&status=${encodeURIComponent(status)}`;
+
+                const res = await fetch(url, { headers: { 'Authorization': password } });
+                if (!res.ok) throw new Error(await res.text());
+                const data = await res.json();
+                renderOrdersTableRows(data.results || []);
+                renderOrdersPagination(data.total || 0, data.limit || 20, ordersCurrentPage);
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="7" class="py-4 text-center text-red-500 text-xs">订单列表加载失败: ' + err.message + '</td></tr>';
+            }
+        }
+
+        function renderOrdersTableRows(orders) {
+            const tbody = document.getElementById('admin-orders-table');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            if (orders.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="py-4 text-center text-zinc-400 text-xs">暂无符合条件的订单</td></tr>';
+                return;
+            }
+
+            orders.forEach(order => {
+                const amount = ((order.amount_cents || 0) / 100).toFixed(2);
+                const markBtn = order.status !== 'paid'
+                    ? `<button onclick="markOrderPaid('${order.id}')" class="text-indigo-600 hover:text-indigo-800 font-semibold text-xs transition-colors">标记已支付</button>`
+                    : `<span class="text-zinc-300 text-xs">-</span>`;
+
+                tbody.innerHTML += `
+                    <tr class="border-b border-zinc-100 hover:bg-zinc-50/50 transition-colors">
+                        <td class="px-6 py-3.5 font-semibold text-zinc-900">${order.post_title || order.post_id}</td>
+                        <td class="px-6 py-3.5 text-amber-600 font-bold">¥${amount}</td>
+                        <td class="px-6 py-3.5"><span class="bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded text-xs font-semibold">${channelLabel(order.channel)}</span></td>
+                        <td class="px-6 py-3.5">${statusBadgeHtml(order.status)}</td>
+                        <td class="px-6 py-3.5 text-xs text-zinc-400">${formatTs(order.created_at)}</td>
+                        <td class="px-6 py-3.5 text-xs text-zinc-400">${formatTs(order.paid_at)}</td>
+                        <td class="px-6 py-3.5 text-right">${markBtn}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderOrdersPagination(total, limit, currentPage) {
+            const container = document.getElementById('orders-pagination-container');
+            if (!container) return;
+            const totalPages = Math.ceil(total / limit);
+            if (totalPages <= 1) { container.innerHTML = ''; return; }
+
+            let html = '';
+            if (currentPage > 1) {
+                html += `<button onclick="refreshOrdersTable(${currentPage - 1})" class="px-3.5 py-1.5 text-xs font-semibold bg-[#343a40] text-gray-200 hover:bg-[#495057] rounded transition-all">« 上一页</button>`;
+            }
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === currentPage) {
+                    html += `<span class="px-3 py-1.5 text-xs font-bold bg-amber-500 text-white rounded shadow-sm">${i}</span>`;
+                } else {
+                    html += `<button onclick="refreshOrdersTable(${i})" class="px-3 py-1.5 text-xs font-semibold bg-[#343a40] text-gray-200 hover:bg-[#495057] rounded transition-all">${i}</button>`;
+                }
+            }
+            if (currentPage < totalPages) {
+                html += `<button onclick="refreshOrdersTable(${currentPage + 1})" class="px-3.5 py-1.5 text-xs font-semibold bg-[#343a40] text-gray-200 hover:bg-[#495057] rounded transition-all">下一页 »</button>`;
+            }
+            container.innerHTML = html;
+        }
+
+        async function markOrderPaid(orderId) {
+            if (!confirm('确认该笔订单已线下/人工核实收到款项，手动标记为已支付？')) return;
+            const password = getActivePassword();
+            try {
+                const res = await fetch('./api/orders', {
+                    method: 'POST',
+                    headers: { 'Authorization': password, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ orderId, action: 'mark_paid' })
+                });
+                if (!res.ok) throw new Error(await res.text());
+                alert('已标记为已支付');
+                refreshOrdersTable(ordersCurrentPage);
+            } catch (err) {
+                alert('操作失败: ' + err.message);
+            }
+        }
+    </script>
+</body>
+</html>

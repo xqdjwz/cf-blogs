@@ -1,0 +1,139 @@
+async function verifyPassword(password, env) {
+  try {
+    const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'admin_password'").first();
+    if (row && row.value) return password === row.value;
+  } catch (e) {}
+  return password === env.ADMIN_PASSWORD;
+}
+
+// 支付渠道密钥/开关以及水印、压缩参数均视为"后台内部配置"，仅管理员鉴权请求可见；
+// 公开 GET 请求不会返回任何渠道密钥字段。前台判断某渠道是否可用，请改用 /api/pay-channels
+// （该接口只返回已启用且配置完整的渠道 id + label，不会连带暴露密钥）。
+const ADMIN_ONLY_KEYS = [
+  'alipay_app_id', 'alipay_private_key', 'alipay_public_key', 'alipay_gateway', 'alipay_enabled',
+  'epay_enabled', 'epay_api_url', 'epay_pid', 'epay_key',
+  'hashpay_enabled', 'hashpay_api_url', 'hashpay_merchant_id', 'hashpay_api_key', 'hashpay_currency',
+  'stripe_enabled', 'stripe_secret_key', 'stripe_webhook_secret',
+  'watermark_enabled', 'watermark_text', 'watermark_position', 'watermark_font_size', 'watermark_opacity',
+  'compress_quality', 'compress_max_width'
+];
+
+const PUBLIC_KEYS = [
+  'site_title', 'site_subtitle', 'site_categories',
+  'site_series', 'site_nav_links', 'site_layout_mode',
+  'site_popular_limit', 'site_r2_domain', 'site_copyright'
+];
+
+const ALL_CONFIG_KEYS = [...PUBLIC_KEYS, ...ADMIN_ONLY_KEYS];
+
+export async function onRequest(context) {
+  const { request, env } = context;
+
+  // 1. GET 请求：公开获取站点配置（公开字段），管理员鉴权后额外返回内部/敏感字段
+  if (request.method === "GET") {
+    try {
+      const authHeader = request.headers.get("Authorization");
+      const isAdmin = await verifyPassword(authHeader, env);
+
+      const placeholders = ALL_CONFIG_KEYS.map(() => '?').join(',');
+      const rows = await env.DB.prepare(
+        `SELECT key, value FROM config WHERE key IN (${placeholders})`
+      ).bind(...ALL_CONFIG_KEYS).all();
+
+      const configMap = {};
+      rows.results.forEach(row => {
+        // 支付渠道密钥/水印/压缩等内部配置，仅管理员后台请求可见
+        if (!isAdmin && ADMIN_ONLY_KEYS.includes(row.key)) {
+          return;
+        }
+        configMap[row.key] = row.value;
+      });
+
+      // 如果 D1 数据库中未配置该字段，可以尝试读取 env 中的环境变量作为备选
+      if (!configMap['site_r2_domain'] && env.R2_PUBLIC_DOMAIN) {
+        configMap['site_r2_domain'] = env.R2_PUBLIC_DOMAIN;
+      }
+
+      return new Response(JSON.stringify(configMap), { headers: { "Content-Type": "application/json" } });
+    } catch (err) {
+      return new Response(err.message, { status: 500 });
+    }
+  }
+
+  // 2. POST 请求：更新站点配置（含支付渠道/水印/压缩/页脚版权等所有字段）
+  if (request.method === "POST") {
+    const authHeader = request.headers.get("Authorization");
+    if (!(await verifyPassword(authHeader, env))) {
+      return new Response("Unauthorized", { status: 401 });
+    }
+
+    try {
+      const body = await request.json();
+      const {
+        site_title, site_subtitle, site_categories, site_series, site_nav_links,
+        site_layout_mode, site_popular_limit, site_r2_domain, site_copyright,
+
+        alipay_enabled, alipay_app_id, alipay_private_key, alipay_public_key, alipay_gateway,
+
+        epay_enabled, epay_api_url, epay_pid, epay_key,
+
+        hashpay_enabled, hashpay_api_url, hashpay_merchant_id, hashpay_api_key, hashpay_currency,
+
+        stripe_enabled, stripe_secret_key, stripe_webhook_secret,
+
+        watermark_enabled, watermark_text, watermark_position, watermark_font_size, watermark_opacity,
+
+        compress_quality, compress_max_width
+      } = body;
+
+      const stmt = env.DB.prepare("INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)");
+      await env.DB.batch([
+        stmt.bind("site_title", site_title),
+        stmt.bind("site_subtitle", site_subtitle),
+        stmt.bind("site_categories", JSON.stringify(site_categories)),
+        stmt.bind("site_series", JSON.stringify(site_series)),
+        stmt.bind("site_nav_links", JSON.stringify(site_nav_links)),
+        stmt.bind("site_layout_mode", site_layout_mode),
+        stmt.bind("site_popular_limit", String(site_popular_limit)),
+        stmt.bind("site_r2_domain", site_r2_domain ? String(site_r2_domain).trim() : ""),
+        stmt.bind("site_copyright", site_copyright ? String(site_copyright).trim() : "\u00a9 2026 blogs.nyc.mn"),
+
+        stmt.bind("alipay_enabled", alipay_enabled ? "1" : "0"),
+        stmt.bind("alipay_app_id", alipay_app_id ? String(alipay_app_id).trim() : ""),
+        stmt.bind("alipay_private_key", alipay_private_key ? String(alipay_private_key).trim() : ""),
+        stmt.bind("alipay_public_key", alipay_public_key ? String(alipay_public_key).trim() : ""),
+        stmt.bind("alipay_gateway", alipay_gateway ? String(alipay_gateway).trim() : "https://openapi.alipay.com/gateway.do"),
+
+        stmt.bind("epay_enabled", epay_enabled ? "1" : "0"),
+        stmt.bind("epay_api_url", epay_api_url ? String(epay_api_url).trim() : ""),
+        stmt.bind("epay_pid", epay_pid ? String(epay_pid).trim() : ""),
+        stmt.bind("epay_key", epay_key ? String(epay_key).trim() : ""),
+
+        stmt.bind("hashpay_enabled", hashpay_enabled ? "1" : "0"),
+        stmt.bind("hashpay_api_url", hashpay_api_url ? String(hashpay_api_url).trim() : ""),
+        stmt.bind("hashpay_merchant_id", hashpay_merchant_id ? String(hashpay_merchant_id).trim() : ""),
+        stmt.bind("hashpay_api_key", hashpay_api_key ? String(hashpay_api_key).trim() : ""),
+        stmt.bind("hashpay_currency", hashpay_currency ? String(hashpay_currency).trim() : "CNY"),
+
+        stmt.bind("stripe_enabled", stripe_enabled ? "1" : "0"),
+        stmt.bind("stripe_secret_key", stripe_secret_key ? String(stripe_secret_key).trim() : ""),
+        stmt.bind("stripe_webhook_secret", stripe_webhook_secret ? String(stripe_webhook_secret).trim() : ""),
+
+        stmt.bind("watermark_enabled", watermark_enabled ? "1" : "0"),
+        stmt.bind("watermark_text", watermark_text ? String(watermark_text).trim() : ""),
+        stmt.bind("watermark_position", watermark_position ? String(watermark_position).trim() : "br"),
+        stmt.bind("watermark_font_size", String(watermark_font_size || 24)),
+        stmt.bind("watermark_opacity", String(watermark_opacity !== undefined && watermark_opacity !== "" ? watermark_opacity : 0.5)),
+
+        stmt.bind("compress_quality", String(compress_quality || 80)),
+        stmt.bind("compress_max_width", String(compress_max_width || 1600)),
+      ]);
+
+      return new Response(JSON.stringify({ success: true }), { headers: { "Content-Type": "application/json" } });
+    } catch (err) {
+      return new Response(err.message, { status: 500 });
+    }
+  }
+
+  return new Response("Method not allowed", { status: 405 });
+}

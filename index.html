@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>blogs.nyc.mn - 数字花园</title>
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/11.1.1/marked.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        html { scroll-behavior: smooth; }
+        body { background-color: #f7f9fb; transition: background-color 0.3s ease; }
+        .code-block-wrapper { position: relative; }
+        .copy-btn {
+            position: absolute; top: 10px; right: 10px;
+            background: rgba(255, 255, 255, 0.08); color: #9ca3af;
+            border: 1px solid rgba(156, 163, 175, 0.15); border-radius: 6px;
+            padding: 4px 10px; font-size: 11px; cursor: pointer; transition: all 0.2s;
+        }
+        .copy-btn:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
+        html.dark body { background-color: #0a0a0c; }
+    </style>
+</head>
+<body class="text-zinc-800 dark:text-zinc-200 min-h-screen flex flex-col antialiased">
+
+    <nav class="bg-white dark:bg-zinc-900 border-b border-zinc-100 dark:border-zinc-800 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-3 md:py-0 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-8 w-full md:w-auto">
+                <a href="#/" class="flex items-center space-x-2 shrink-0">
+                    <span class="w-3.5 h-3.5 bg-amber-500 rounded-full flex items-center justify-center animate-pulse"></span>
+                    <span id="nav-site-title" class="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-100">blogs.nyc.mn</span>
+                </a>
+                
+                <div id="series-navbar-container" class="flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider"></div>
+            </div>
+            
+            <div class="flex items-center space-x-6 shrink-0">
+                <div id="custom-navbar-links" class="hidden md:flex items-center space-x-6 text-xs font-semibold text-zinc-500 dark:text-zinc-400"></div>
+                
+                <a href="./admin.html" class="text-zinc-300 dark:text-zinc-600 hover:text-amber-500 transition-all p-1.5 rounded-full hover:bg-zinc-50 dark:hover:bg-zinc-800 shrink-0" title="管理控制台">
+                    <svg class="w-5.5 h-5.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        
+        <div id="home-view" class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <div class="lg:col-span-3 space-y-6 flex flex-col justify-between">
+                <div class="space-y-6">
+                    <div class="bg-white dark:bg-zinc-800 p-6 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm">
+                        <h1 id="site-title-display" class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">正在加载...</h1>
+                        <p id="site-subtitle-display" class="text-zinc-500 dark:text-zinc-400 text-xs mt-1.5 leading-relaxed"></p>
+                    </div>
+
+                    <div id="category-filter-container" class="flex flex-wrap gap-2"></div>
+
+                    <div id="posts-list-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6"></div>
+                </div>
+
+                <div id="pagination-container" class="flex justify-center items-center gap-1.5 pt-10"></div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="bg-white dark:bg-zinc-800 p-5 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">文章检索</h3>
+                    <div class="relative">
+                        <input type="text" id="search-input" onkeydown="handleSearch(event)" class="w-full border border-zinc-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 rounded-xl pl-4 pr-10 py-2.5 text-xs focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 focus:outline-none transition-all" placeholder="搜索标题 / 摘要 / 正文内容...">
+                        <button onclick="triggerSearch()" class="absolute right-3.5 top-3 text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300 text-xs">🔍</button>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-zinc-800 p-5 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm space-y-4">
+                    <div class="border-b border-zinc-100 dark:border-zinc-700 pb-2 flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">🔥 热门文章</h3>
+                        <span id="popular-top-badge" class="text-[10px] bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded font-bold">TOP 5</span>
+                    </div>
+                    <div id="popular-posts-container" class="space-y-3"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="post-view" class="hidden max-w-5xl mx-auto bg-white dark:bg-zinc-800 p-8 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm">
+            <a href="#/" class="mb-8 inline-block text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 hover:text-amber-500 flex items-center gap-1.5 transition-colors">
+                ← 返回首页
+            </a>
+            <div class="mb-6 text-xs text-zinc-400 dark:text-zinc-500 flex gap-4 border-b border-zinc-100 dark:border-zinc-700 pb-4">
+                <span id="post-date"></span>
+                <span id="post-category" class="font-bold text-amber-500"></span>
+                <span id="post-views-count">阅读量: -</span>
+            </div>
+            <div id="post-tags-container" class="flex flex-wrap gap-2 mb-6"></div>
+            <article id="post-content" class="prose prose-zinc prose-amber dark:prose-invert max-w-none 
+                prose-headings:font-bold prose-headings:tracking-tight
+                prose-img:rounded-xl prose-img:shadow-md prose-img:mx-auto prose-img:border prose-img:border-zinc-100 dark:prose-img:border-zinc-700
+                prose-pre:bg-[#0d1117] prose-pre:border prose-pre:border-zinc-800 prose-pre:rounded-xl prose-pre:p-0"></article>
+            <div id="post-neighbor-nav" class="mt-10 pt-6 border-t border-zinc-100 dark:border-zinc-700 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+    </main>
+
+    <!-- 支付宝当面付扫码弹窗 -->
+    <div id="pay-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4">
+        <div class="bg-white dark:bg-zinc-800 p-6 rounded-2xl w-full max-w-xs shadow-xl space-y-4 text-center">
+            <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100">扫码 / 跳转完成支付</h3>
+            <p class="text-xs text-zinc-400 dark:text-zinc-500">金额：<span id="pay-amount" class="text-amber-600 font-bold"></span> 元</p>
+            <div id="pay-qrcode-container" class="w-44 h-44 mx-auto bg-zinc-50 dark:bg-zinc-900 rounded-xl flex items-center justify-center border border-zinc-100 dark:border-zinc-700"></div>
+            <p id="pay-status" class="text-xs text-zinc-400 dark:text-zinc-500">请使用支付宝扫码完成支付，支付后将自动解锁...</p>
+            <button onclick="closePayModal()" class="text-xs text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 underline">取消支付</button>
+        </div>
+    </div>
+
+    <!-- 右侧垂直居中悬浮按钮组：回到顶部 / 日夜模式切换 / 滚动到底部。
+         三个按钮共用同一套圆形悬浮样式与日夜配色，整体通过 fixed + top:50% + translateY(-50%) 固定在屏幕右侧垂直居中。 -->
+    <div class="fixed right-5 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center gap-3">
+        <button id="scroll-top-btn" onclick="scrollToTop()" class="w-11 h-11 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 shadow-lg flex items-center justify-center text-base text-zinc-600 dark:text-zinc-300 hover:scale-105 active:scale-95 transition-all" title="回到顶部">
+            ⬆️
+        </button>
+
+        <!-- 日/夜模式浮动切换按钮：点击切换 <html class="dark">，状态保存在 localStorage -->
+        <button id="theme-toggle-btn" onclick="toggleTheme()" class="w-11 h-11 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 shadow-lg flex items-center justify-center text-lg hover:scale-105 active:scale-95 transition-all" title="切换日间/夜间模式">
+            <span id="theme-icon-sun">☀️</span>
+            <span id="theme-icon-moon" class="hidden">🌙</span>
+        </button>
+
+        <button id="scroll-bottom-btn" onclick="scrollToBottomPage()" class="w-11 h-11 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 shadow-lg flex items-center justify-center text-base text-zinc-600 dark:text-zinc-300 hover:scale-105 active:scale-95 transition-all" title="滚动到底部">
+            ⬇️
+        </button>
+    </div>
+
+    <footer class="bg-white dark:bg-zinc-900 border-t border-zinc-100 dark:border-zinc-800 py-10 mt-auto text-xs text-zinc-400 dark:text-zinc-500 tracking-wide">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center space-x-2">
+                <span class="w-2 h-2 bg-amber-500 rounded-full inline-block"></span>
+                <span id="footer-copyright">© 2026 blogs.nyc.mn</span>
+            </div>
+            <div class="flex items-center gap-4 text-[11px] text-zinc-400 dark:text-zinc-500">
+                <a href="./privacy.html" class="hover:underline hover:text-amber-500 transition-colors">隐私政策</a>
+                <a href="./disclaimer.html" class="hover:underline hover:text-amber-500 transition-colors">免责声明</a>
+                <a href="./sitemap.html" class="hover:underline hover:text-amber-500 transition-colors">站点地图</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // ---- 日/夜模式：尽早执行，避免首屏闪烁 ----
+        (function initTheme() {
+            const saved = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const theme = saved || (prefersDark ? 'dark' : 'light');
+            document.documentElement.classList.toggle('dark', theme === 'dark');
+            window.addEventListener('DOMContentLoaded', () => applyTheme(theme));
+        })();
+
+        function applyTheme(theme) {
+            const isDark = theme === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
+            const sun = document.getElementById('theme-icon-sun');
+            const moon = document.getElementById('theme-icon-moon');
+            if (sun && moon) {
+                sun.classList.toggle('hidden', isDark);
+                moon.classList.toggle('hidden', !isDark);
+            }
+        }
+
+        function toggleTheme() {
+            const current = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+            const next = current === 'dark' ? 'light' : 'dark';
+            localStorage.setItem('theme', next);
+            applyTheme(next);
+        }
+
+        // ---- 右侧悬浮按钮组：回到顶部 / 滚动到底部（简单滚动，不做进度显示） ----
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function scrollToBottomPage() {
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+
+        // ---- XSS 防护辅助函数：文章标题/摘要/分类/标签等用户(管理员)输入内容在拼接进 innerHTML 前都应转义 ----
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        // 用于内联 onclick="fn('...')" 场景：转义反斜杠与单引号，避免拼接的字符串提前闭合、注入额外 JS
+        function escapeJsString(str) {
+            return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        let R2_DOMAIN = "";
+        let currentFilterSeries = "";    
+        let currentFilterCategory = "";  
+        let currentSearchQuery = "";     
+        
+        let activeCategories = [];       
+        let activeSeriesList = [];       
+        let dbNavMeta = {};              
+        let currentPageNum = 1;
+        let globalLayoutMode = "standard";
+        let globalPopularLimit = 5; 
+
+        marked.setOptions({
+            highlight: function(code, lang) {
+                const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+                return hljs.highlight(code, { language }).value;
+            },
+            langPrefix: 'hljs language-'
+        });
+
+        window.addEventListener('hashchange', handleRouting);
+        window.addEventListener('load', async () => {
+            await loadSiteConfig(); 
+            await fetchNavMeta();   
+            await fetchPayChannels();
+            handleRouting();        
+        });
+
+        let availablePayChannels = [];
+        async function fetchPayChannels() {
+            try {
+                const res = await fetch('./api/pay-channels?_t=' + Date.now());
+                availablePayChannels = await res.json();
+            } catch (e) {
+                availablePayChannels = [];
+            }
+        }
+
+        function handleRouting() {
+            const hash = window.location.hash;
+            if (hash.startsWith('#/post/')) {
+                const postId = hash.replace('#/post/', '');
+                loadPost(postId);
+            } else if (hash.startsWith('#/series/')) {
+                const seriesName = decodeURIComponent(hash.replace('#/series/', ''));
+                showSeriesView(seriesName);
+            } else {
+                showHomeView();
+            }
+        }
+
+        async function loadSiteConfig() {
+            try {
+                const res = await fetch('./api/config?_t=' + Date.now());
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                
+                const title = data.site_title || "Blogs.nyc.mn";
+                const subtitle = data.site_subtitle || "无服务器数字花园";
+                activeCategories = JSON.parse(data.site_categories || '["技术","教程","随笔","思考"]');
+                activeSeriesList = JSON.parse(data.site_series || '["科学上网","谷歌系列","NAS系列"]');
+                const rawNavLinks = JSON.parse(data.site_nav_links || '[{"name": "订阅转换", "url": "https://sub.blogs.nyc.mn"}]');
+                globalLayoutMode = data.site_layout_mode || "standard";
+                
+                globalPopularLimit = parseInt(data.site_popular_limit) || 5;
+                R2_DOMAIN = data.site_r2_domain || "";
+
+                document.title = title;
+                document.getElementById('nav-site-title').innerText = title;
+                document.getElementById('site-title-display').innerText = title;
+                document.getElementById('site-subtitle-display').innerText = subtitle;
+                
+                const badge = document.getElementById('popular-top-badge');
+                if (badge) badge.innerText = `TOP ${globalPopularLimit}`;
+
+                const footerCopyrightEl = document.getElementById('footer-copyright');
+                if (footerCopyrightEl) footerCopyrightEl.innerText = data.site_copyright || '© 2026 blogs.nyc.mn';
+
+                renderCustomNavbarLinks(rawNavLinks);
+                renderCategoryFilters();
+
+            } catch (err) {
+                console.error("加载全局配置出错:", err);
+                activeCategories = ["技术", "教程", "随笔", "思考"];
+                activeSeriesList = ["科学上网", "谷歌系列", "NAS系列"];
+                document.title = "blogs.nyc.mn";
+                renderCategoryFilters();
+            }
+        }
+
+        function renderCustomNavbarLinks(linksArray) {
+            const container = document.getElementById('custom-navbar-links');
+            if (!container) return;
+            container.innerHTML = '';
+            linksArray.forEach(item => {
+                container.innerHTML += `
+                    <a href="${escapeHtml(item.url)}" target="_blank" class="hover:text-amber-500 transition-colors">${escapeHtml(item.name)}</a>
+                `;
+            });
+        }
+
+        async function fetchNavMeta() {
+            try {
+                const res = await fetch('./api/posts?get_nav_meta=true&_t=' + Date.now());
+                dbNavMeta = await res.json();
+                
+                const finalSeriesList = Array.from(new Set([...activeSeriesList, ...Object.keys(dbNavMeta)]));
+
+                const navContainer = document.getElementById('series-navbar-container');
+                navContainer.innerHTML = '';
+                
+                finalSeriesList.forEach(series => {
+                    const isSelected = currentFilterSeries === series;
+                    navContainer.innerHTML += `
+                        <a href="#/series/${encodeURIComponent(series)}" class="hover:text-amber-500 transition-colors ${isSelected ? 'text-amber-500 font-bold border-b-2 border-amber-500 pb-1' : ''}">${escapeHtml(series)}</a>
+                    `;
+                });
+            } catch (e) {
+                console.error("生成导航元数据出错:", e);
+            }
+        }
+
+        function renderCategoryFilters() {
+            const container = document.getElementById('category-filter-container');
+            if (!container) return;
+
+            let allowedCategories = activeCategories; 
+            
+            if (currentFilterSeries && dbNavMeta[currentFilterSeries] && dbNavMeta[currentFilterSeries].length > 0) {
+                allowedCategories = dbNavMeta[currentFilterSeries];
+            }
+
+            container.innerHTML = `
+                <button onclick="filterByCategory('')" class="px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all ${!currentFilterCategory ? 'bg-zinc-950 dark:bg-amber-600 text-white shadow-sm' : 'bg-white dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border border-zinc-100 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700'}">
+                    全部
+                </button>
+            `;
+            allowedCategories.forEach(cat => {
+                const isSelected = currentFilterCategory === cat;
+                container.innerHTML += `
+                    <button onclick="filterByCategory('${escapeJsString(cat)}')" class="px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all ${isSelected ? 'bg-zinc-950 dark:bg-amber-600 text-white shadow-sm' : 'bg-white dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border border-zinc-100 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700'}">
+                        ${escapeHtml(cat)}
+                    </button>
+                `;
+            });
+        }
+
+        async function filterByCategory(cat) {
+            currentFilterCategory = cat;
+            currentPageNum = 1;
+            renderCategoryFilters();
+            await fetchPostsAndRender(1);
+        }
+
+        async function handleSearch(e) {
+            if (e.key === 'Enter') {
+                await triggerSearch();
+            }
+        }
+
+        async function triggerSearch() {
+            currentSearchQuery = document.getElementById('search-input').value.trim();
+            currentPageNum = 1;
+            await fetchPostsAndRender(1);
+        }
+
+        async function showHomeView() {
+            currentFilterSeries = "";    
+            currentFilterCategory = "";  
+            currentSearchQuery = "";     
+            const sInput = document.getElementById('search-input');
+            if (sInput) sInput.value = "";
+
+            await fetchNavMeta();        
+            renderCategoryFilters();     
+
+            document.getElementById('home-view').classList.remove('hidden');
+            document.getElementById('post-view').classList.add('hidden');
+            
+            await fetchPostsAndRender(1);
+            await fetchPopularPosts();
+        }
+
+        async function showSeriesView(seriesName) {
+            currentFilterSeries = seriesName; 
+            currentFilterCategory = "";       
+            currentSearchQuery = "";
+            const sInput = document.getElementById('search-input');
+            if (sInput) sInput.value = "";
+
+            await fetchNavMeta();             
+            renderCategoryFilters();          
+
+            document.getElementById('home-view').classList.remove('hidden');
+            document.getElementById('post-view').classList.add('hidden');
+            
+            await fetchPostsAndRender(1);
+            await fetchPopularPosts();
+        }
+
+        async function fetchPostsAndRender(page = 1) {
+            currentPageNum = page;
+            const container = document.getElementById('posts-list-container');
+            if (!container) return;
+            container.innerHTML = '<p class="text-zinc-400 text-sm">正在加载中...</p>';
+
+            try {
+                let url = `./api/posts?page=${page}&limit=12&_t=${Date.now()}`;
+                if (currentFilterCategory) url += `&category=${encodeURIComponent(currentFilterCategory)}`;
+                if (currentFilterSeries) url += `&series=${encodeURIComponent(currentFilterSeries)}`;
+                if (currentSearchQuery) url += `&q=${encodeURIComponent(currentSearchQuery)}`;
+
+                const response = await fetch(url);
+                const resData = await response.json();
+                
+                const posts = resData.results;
+                const total = resData.total;
+                const limit = resData.limit;
+
+                container.innerHTML = '';
+
+                if (posts.length === 0) {
+                    container.innerHTML = '<div class="col-span-full text-zinc-400 text-sm py-12 text-center">暂无发布内容。</div>';
+                    document.getElementById('pagination-container').innerHTML = '';
+                    return;
+                }
+
+                posts.forEach((post, index) => {
+                    const safeTitle = escapeHtml(post.title);
+                    const safeSummary = escapeHtml(post.summary);
+                    const safeCategory = escapeHtml(post.category || '未分类');
+                    const safeDate = escapeHtml(post.date);
+                    const coverHtml = post.cover 
+                        ? `<img src="${escapeHtml(post.cover)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 rounded-t-2xl" alt="${safeTitle}">`
+                        : `<div class="w-full h-full bg-gradient-to-tr ${getGradient(index)} flex items-center justify-center text-white/10 font-bold text-3xl select-none rounded-t-2xl">BLOGS</div>`;
+
+                    const summaryHtml = (globalLayoutMode !== 'simple')
+                        ? `<p class="text-zinc-500 dark:text-zinc-400 text-xs leading-relaxed line-clamp-2">${safeSummary}</p>`
+                        : '';
+
+                    const cardTagsHtml = renderCardTagsHtml(post.tags);
+
+                    const titleClass = (globalLayoutMode === 'simple')
+                        ? "text-sm font-bold text-zinc-900 dark:text-zinc-100 line-clamp-3 group-hover:text-amber-500 transition-colors" 
+                        : "text-sm font-bold text-zinc-900 dark:text-zinc-100 line-clamp-1 group-hover:text-amber-500 transition-colors";
+
+                    const cornerBadge = post.is_pinned
+                        ? `<span class="absolute top-3 right-3 bg-rose-500 text-white text-[10px] font-bold px-2 py-0.5 rounded backdrop-blur-sm z-10">📌 置顶</span>`
+                        : (post.price_cents > 0 ? `<span class="absolute top-3 right-3 bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded backdrop-blur-sm z-10">¥${(post.price_cents / 100).toFixed(2)}</span>` : '');
+
+                    container.innerHTML += `
+                        <div class="group bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 overflow-hidden flex flex-col justify-between">
+                            <div>
+                                <a href="#/post/${post.id}" class="block aspect-video w-full overflow-hidden relative bg-zinc-50 dark:bg-zinc-900 rounded-t-2xl transform translate-z-0 isolate">
+                                    ${coverHtml}
+                                    <span class="absolute top-3 left-3 bg-zinc-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded backdrop-blur-sm uppercase z-10">${safeCategory}</span>
+                                    ${cornerBadge}
+                                </a>
+                                <div class="p-5 space-y-2">
+                                    <h3 class="${titleClass}">
+                                        <a href="#/post/${post.id}" title="${safeTitle}">${safeTitle}</a>
+                                    </h3>
+                                    ${summaryHtml}
+                                    ${cardTagsHtml}
+                                </div>
+                            </div>
+                            <div class="px-5 pb-5 pt-2 border-t border-zinc-50 dark:border-zinc-700 flex items-center justify-between text-[10px] text-zinc-400 dark:text-zinc-500">
+                                <span>📅 ${safeDate}</span>
+                                <span>👁️ ${post.views}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                renderPagination(total, limit, page);
+
+            } catch (err) {
+                container.innerHTML = `<div class="col-span-full text-red-500 text-sm text-center">获取文章数据失败，请确认配置。</div>`;
+            }
+        }
+
+        function renderPagination(total, limit, currentPage) {
+            const container = document.getElementById('pagination-container');
+            if (!container) return;
+
+            const totalPages = Math.ceil(total / limit);
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let pageHtml = "";
+
+            if (currentPage > 1) {
+                pageHtml += `<button onclick="fetchPostsAndRender(${currentPage - 1})" class="px-3.5 py-1.5 text-xs font-semibold bg-[#343a40] text-gray-200 hover:bg-[#495057] active:scale-95 rounded transition-all">« 上一页</button>`;
+            }
+
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, currentPage + 2);
+
+            if (startPage > 1) {
+                pageHtml += `<button onclick="fetchPostsAndRender(1)" class="px-3 py-1.5 text-xs font-semibold bg-[#343a40] text-gray-200 hover:bg-[#495057] rounded transition-all">1</button>`;
+                if (startPage > 2) {
+                    pageHtml += `<span class="px-1 text-zinc-400 text-xs">...</span>`;
+                }
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                if (i === currentPage) {
+                    pageHtml += `<span class="px-3 py-1.5 text-xs font-bold bg-amber-500 text-white rounded shadow-sm">${i}</span>`;
+                } else {
+                    pageHtml += `<button onclick="fetchPostsAndRender(${i})" class="px-3 py-1.5 text-xs font-semibold bg-[#343a40] text-gray-200 hover:bg-[#495057] rounded transition-all">${i}</button>`;
+                }
+            }
+
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    pageHtml += `<span class="px-1 text-zinc-400 text-xs">...</span>`;
+                }
+                pageHtml += `<button onclick="fetchPostsAndRender(${totalPages})" class="px-3 py-1.5 text-xs font-semibold bg-[#343a40] text-gray-200 hover:bg-[#495057] rounded transition-all">${totalPages}</button>`;
+            }
+
+            if (currentPage < totalPages) {
+                pageHtml += `<button onclick="fetchPostsAndRender(${currentPage + 1})" class="px-3.5 py-1.5 text-xs font-semibold bg-[#343a40] text-gray-200 hover:bg-[#495057] active:scale-95 rounded transition-all">下一页 »</button>`;
+            }
+
+            container.innerHTML = pageHtml;
+        }
+
+        async function fetchPopularPosts() {
+            const container = document.getElementById('popular-posts-container');
+            if (!container) return;
+            container.innerHTML = '<p class="text-zinc-400 text-xs">读取中...</p>';
+
+            try {
+                const response = await fetch(`./api/posts?popular=${globalPopularLimit}&_t=${Date.now()}`);
+                const posts = await response.json();
+                container.innerHTML = '';
+
+                if (posts.length === 0) {
+                    container.innerHTML = '<p class="text-zinc-400 text-xs">暂无热度统计</p>';
+                    return;
+                }
+
+                posts.forEach((post, index) => {
+                    const thumbHtml = post.cover 
+                        ? `<img src="${escapeHtml(post.cover)}" class="w-full h-full object-cover rounded-md animate-fade-in" alt="">`
+                        : `<div class="w-full h-full bg-gradient-to-tr ${getGradient(index)} rounded-md"></div>`;
+
+                    container.innerHTML += `
+                        <a href="#/post/${post.id}" class="flex items-center gap-3 p-1.5 hover:bg-zinc-50 dark:hover:bg-zinc-700/50 rounded-lg transition-colors group animate-fade-in">
+                            <div class="w-12 h-12 rounded-md overflow-hidden bg-zinc-100 dark:bg-zinc-700 shrink-0">
+                                ${thumbHtml}
+                            </div>
+                            <div class="min-w-0 flex-grow">
+                                <h4 class="text-xs font-bold text-zinc-800 dark:text-zinc-200 line-clamp-2 leading-snug group-hover:text-amber-500 transition-colors">${escapeHtml(post.title)}</h4>
+                                <div class="text-[9px] text-zinc-400 dark:text-zinc-500 mt-1 flex justify-between">
+                                    <span>${escapeHtml(post.date)}</span>
+                                    <span class="font-bold text-amber-500">👁️ ${post.views}</span>
+                                </div>
+                            </div>
+                        </a>
+                    `;
+                });
+            } catch (e) {
+                container.innerHTML = '<p class="text-red-500 text-xs">读取排行失败</p>';
+            }
+        }
+
+        const gradients = [
+            "from-indigo-400 to-purple-500",
+            "from-pink-400 to-rose-500",
+            "from-cyan-400 to-blue-500",
+            "from-emerald-400 to-teal-500",
+            "from-amber-400 to-orange-500",
+            "from-violet-400 to-purple-500"
+        ];
+        function getGradient(index) {
+            return gradients[index % gradients.length];
+        }
+
+        // 首页卡片可选展示标签（空间有限时仅展示前 3 个，不强制要求每篇都展示）
+        function renderCardTagsHtml(tagsStr) {
+            const tags = String(tagsStr || '').split(',').map(t => t.trim()).filter(Boolean).slice(0, 3);
+            if (tags.length === 0) return '';
+            const chips = tags.map(t => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60">${escapeHtml(t)}</span>`).join('');
+            return `<div class="flex flex-wrap gap-1.5 pt-1">${chips}</div>`;
+        }
+
+        // 文章详情页标签展示（标题/正文之间），复用同一套圆角标签视觉样式
+        function renderPostTags(tagsStr) {
+            const container = document.getElementById('post-tags-container');
+            if (!container) return;
+            container.innerHTML = '';
+            const tags = String(tagsStr || '').split(',').map(t => t.trim()).filter(Boolean);
+            tags.forEach(tag => {
+                const span = document.createElement('span');
+                span.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60';
+                span.innerText = tag; // 用 innerText 写入，天然避免标签文本被当作 HTML/脚本解析
+                container.appendChild(span);
+            });
+        }
+
+        // 本次加载请求的序号；每次 loadPost 调用都会递增，异步结果返回后先核对序号，
+        // 过期（已被更新一次调用取代）的结果直接丢弃，不再写入 DOM —— 防止用户快速切换文章时，
+        // 较早请求的回调在较新请求之后才返回，从而把旧内容/旧付费墙写回当前页面。
+        let postLoadSeq = 0;
+
+        // 付费墙 box（#paywall-box）是 postContent 的兄弟节点，不是子节点，
+        // 所以 postContent.innerHTML = ... 并不会把它一并清空；必须显式查找并移除。
+        // 用 querySelectorAll 而不是 getElementById，是为了一次性清掉历史遗留的所有同 id 节点（自愈），
+        // 不管之前是否已经因为旧 bug 累积了多个。
+        function removePaywallBox() {
+            document.querySelectorAll('#paywall-box').forEach(el => el.remove());
+        }
+
+        async function loadPost(postId) {
+            const mySeq = ++postLoadSeq; // 本次调用的唯一序号
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('post-view').classList.remove('hidden');
+            
+            const postContent = document.getElementById('post-content');
+            removePaywallBox(); // 切换文章前，先清掉上一篇文章可能残留的付费墙，避免累积
+            postContent.innerHTML = '<p class="text-zinc-400 text-sm">正在加载...</p>';
+            const tagsContainer = document.getElementById('post-tags-container');
+            if (tagsContainer) tagsContainer.innerHTML = '';
+            const neighborContainer = document.getElementById('post-neighbor-nav');
+            if (neighborContainer) neighborContainer.innerHTML = '';
+            currentPostId = postId;
+
+            try {
+                const unlockToken = localStorage.getItem('unlock_' + postId) || '';
+                const response = await fetch(`./api/post-content?id=${postId}&token=${encodeURIComponent(unlockToken)}&_t=` + Date.now());
+
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+
+                if (mySeq !== postLoadSeq) return; // 加载期间用户已经切到了另一篇文章，丢弃过期结果
+
+                removePaywallBox(); // 插入新内容前再次保险清除：确保任意时刻 DOM 中最多只有一个 #paywall-box
+
+                // data.content 为空字符串时（整篇都是付费内容、且无 <!--paywall--> 标记导致 freePart 为空），
+                // 直接渲染为空，不生成任何“空的正文块”；付费墙是否渲染完全由 data.locked 决定，与是否有预览内容无关，
+                // 不会因为 freePart 为空而触发额外/重复的渲染逻辑。
+                postContent.innerHTML = data.content ? marked.parse(data.content) : '';
+
+                const dateEl = document.getElementById('post-date');
+                if (dateEl) dateEl.innerText = data.date || '';
+                const categoryEl = document.getElementById('post-category');
+                if (categoryEl) categoryEl.innerText = data.category || '';
+                if (data.title) document.title = data.title;
+                renderPostTags(data.tags);
+
+                if (data.locked) {
+                    renderPaywall(postId, data.price_cents);
+                }
+
+                fetch(`./api/views?id=${postId}`, { method: 'POST' })
+                    .then(r => r.json())
+                    .then(d => {
+                        if (mySeq !== postLoadSeq) return;
+                        document.getElementById('post-views-count').innerText = `阅读量: ${d.views}`;
+                    }).catch(() => {
+                        if (mySeq !== postLoadSeq) return;
+                        document.getElementById('post-views-count').innerText = `阅读量: -`;
+                    });
+
+                addCopyButtons();
+                document.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+                loadPostNeighbors(postId); // 上一篇/下一篇导航
+            } catch (err) {
+                if (mySeq !== postLoadSeq) return;
+                postContent.innerHTML = '<p class="text-red-500 text-sm">文章载入失败，请稍后重试。</p>';
+            }
+        }
+
+        // 文章末尾“上一篇 / 下一篇”导航：按发布日期排序，约定日期更新（更晚）的文章为“上一篇”，
+        // 日期更早的文章为“下一篇”；前后端保持一致即可（后端实现见 functions/api/posts.js 的 neighbor_of 参数）。
+        async function loadPostNeighbors(postId) {
+            const container = document.getElementById('post-neighbor-nav');
+            if (!container) return;
+            container.innerHTML = '';
+            try {
+                const res = await fetch(`./api/posts?neighbor_of=${encodeURIComponent(postId)}&_t=` + Date.now());
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                if (postId !== currentPostId) return; // 期间用户已切换到别的文章，丢弃过期结果
+
+                const prevHtml = data.prev
+                    ? `<a href="#/post/${data.prev.id}" class="group flex flex-col p-4 rounded-xl border border-zinc-100 dark:border-zinc-700 hover:border-amber-300 dark:hover:border-amber-700 transition-colors">
+                           <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">← 上一篇</span>
+                           <span class="text-sm font-semibold text-zinc-800 dark:text-zinc-200 line-clamp-1 group-hover:text-amber-500 transition-colors">${escapeHtml(data.prev.title)}</span>
+                       </a>`
+                    : `<div></div>`;
+                const nextHtml = data.next
+                    ? `<a href="#/post/${data.next.id}" class="group flex flex-col items-end text-right p-4 rounded-xl border border-zinc-100 dark:border-zinc-700 hover:border-amber-300 dark:hover:border-amber-700 transition-colors">
+                           <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">下一篇 →</span>
+                           <span class="text-sm font-semibold text-zinc-800 dark:text-zinc-200 line-clamp-1 group-hover:text-amber-500 transition-colors">${escapeHtml(data.next.title)}</span>
+                       </a>`
+                    : `<div></div>`;
+                container.innerHTML = prevHtml + nextHtml;
+            } catch (e) {
+                container.innerHTML = '';
+            }
+        }
+
+        function renderPaywall(postId, priceCents) {
+            removePaywallBox(); // 防御性清理：即使被重复调用，也保证清理旧的之后只插入一个新的
+            const postContent = document.getElementById('post-content');
+            const price = (priceCents / 100).toFixed(2);
+            const box = document.createElement('div');
+            box.id = 'paywall-box';
+            box.className = 'mt-6 p-8 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-900/10 text-center space-y-4';
+
+            const channelStyles = {
+                alipay: 'bg-[#1677FF] hover:bg-[#0E5FD8]',
+                epay: 'bg-emerald-500 hover:bg-emerald-600',
+                hashpay: 'bg-violet-500 hover:bg-violet-600',
+                stripe: 'bg-indigo-600 hover:bg-indigo-700',
+            };
+            const channels = (availablePayChannels && availablePayChannels.length > 0)
+                ? availablePayChannels
+                : [{ id: 'alipay', label: '支付宝扫码支付' }];
+
+            const buttonsHtml = channels.map(ch => `
+                <button onclick="startPay('${escapeJsString(ch.id)}', '${escapeJsString(postId)}')" class="${channelStyles[ch.id] || 'bg-zinc-700 hover:bg-zinc-800'} text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm">
+                    ${ch.label}
+                </button>
+            `).join('');
+
+            box.innerHTML = `
+                <div class="text-3xl">🔒</div>
+                <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100">本文剩余内容需付费解锁</h3>
+                <p class="text-2xl font-bold text-amber-600">¥${price}</p>
+                <div class="flex flex-wrap items-center justify-center gap-3">${buttonsHtml}</div>
+                <p class="text-[11px] text-zinc-400 dark:text-zinc-500">已支付？<a href="javascript:void(0)" onclick="restoreUnlock('${escapeJsString(postId)}')" class="text-amber-600 underline">点此用订单号恢复解锁</a></p>
+            `;
+            postContent.parentNode.insertBefore(box, postContent.nextSibling);
+        }
+
+        let payPollTimer = null;
+        let currentPostId = null;
+
+        // 支付渠道 -> 下单接口的映射；每个渠道各自独立的 functions/api/ 文件
+        const PAY_ENDPOINTS = {
+            alipay: './api/pay',
+            epay: './api/pay-epay',
+            hashpay: './api/pay-hashpay',
+            stripe: './api/pay-stripe',
+        };
+
+        // 通用下单函数：根据渠道调用对应接口，展示二维码（如支付宝）或跳转链接（如易支付/HashPay/Stripe），
+        // 随后统一通过 /api/pay-query 轮询订单状态（该接口按订单号查库，与具体渠道无关）
+        async function startPay(channel, postId) {
+            const endpoint = PAY_ENDPOINTS[channel] || PAY_ENDPOINTS.alipay;
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ postId })
+                });
+                if (!res.ok) { alert('下单失败：' + (await res.text())); return; }
+                const data = await res.json();
+
+                document.getElementById('pay-amount').innerText = (data.amount / 100).toFixed(2);
+                const qrContainer = document.getElementById('pay-qrcode-container');
+                qrContainer.innerHTML = '';
+
+                if (data.qrCode) {
+                    new QRCode(qrContainer, { text: data.qrCode, width: 170, height: 170 });
+                    document.getElementById('pay-status').innerText = '请使用支付宝扫码完成支付，支付后将自动解锁...';
+                } else if (data.redirectUrl) {
+                    qrContainer.innerHTML = `<a href="${data.redirectUrl}" target="_blank" class="text-amber-600 underline text-xs px-2 text-center">点此在新窗口打开支付页面 ↗</a>`;
+                    window.open(data.redirectUrl, '_blank');
+                    document.getElementById('pay-status').innerText = '已在新窗口打开支付页面，完成支付后请稍候，页面将自动解锁...';
+                }
+
+                document.getElementById('pay-modal').classList.remove('hidden');
+
+                if (payPollTimer) clearInterval(payPollTimer);
+                payPollTimer = setInterval(async () => {
+                    try {
+                        const q = await fetch(`./api/pay-query?orderId=${data.orderId}&_t=` + Date.now());
+                        const qd = await q.json();
+                        if (qd.paid) {
+                            clearInterval(payPollTimer);
+                            localStorage.setItem('unlock_' + qd.postId, qd.token);
+                            document.getElementById('pay-status').innerText = '✅ 支付成功，正在解锁全文...';
+                            setTimeout(() => {
+                                closePayModal();
+                                loadPost(qd.postId);
+                            }, 800);
+                        }
+                    } catch (e) {}
+                }, 2500);
+            } catch (e) {
+                alert('下单失败: ' + e.message);
+            }
+        }
+
+        function closePayModal() {
+            document.getElementById('pay-modal').classList.add('hidden');
+            if (payPollTimer) clearInterval(payPollTimer);
+        }
+
+        function restoreUnlock(postId) {
+            const orderId = prompt('请输入您支付时获得的订单号：');
+            if (!orderId) return;
+            fetch(`./api/pay-query?orderId=${orderId.trim()}&_t=` + Date.now())
+                .then(r => r.json())
+                .then(data => {
+                    if (data.paid && data.postId === postId) {
+                        localStorage.setItem('unlock_' + postId, data.token);
+                        alert('恢复成功，正在刷新文章...');
+                        loadPost(postId);
+                    } else {
+                        alert('未找到该订单号对应的已支付记录，或订单与本文不匹配。');
+                    }
+                }).catch(() => alert('查询失败，请稍后重试。'));
+        }
+
+        function addCopyButtons() {
+            document.querySelectorAll('pre').forEach((preElement) => {
+                if (preElement.parentElement.classList.contains('code-block-wrapper')) return;
+                const wrapper = document.createElement('div');
+                wrapper.className = 'code-block-wrapper';
+                preElement.parentNode.insertBefore(wrapper, preElement);
+                wrapper.appendChild(preElement);
+
+                const button = document.createElement('button');
+                button.className = 'copy-btn';
+                button.innerText = '复制';
+                button.addEventListener('click', () => {
+                    const code = preElement.querySelector('code').innerText;
+                    navigator.clipboard.writeText(code).then(() => {
+                        button.innerText = '已复制';
+                        setTimeout(() => button.innerText = '复制', 2000);
+                    });
+                });
+                wrapper.appendChild(button);
+            });
+        }
+    </script>
+</body>
+</html>

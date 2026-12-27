@@ -1,0 +1,59 @@
+// 创建易支付订单：POST /api/pay-epay  body: { postId }
+// 返回 { orderId, redirectUrl, amount }，前端在新窗口打开 redirectUrl 完成支付，随后轮询 /api/pay-query
+import { buildPayUrl } from "./_epay.js";
+
+function randHex(n = 16) {
+  return [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+
+  try {
+    const { postId } = await request.json();
+    if (!postId) return new Response("Missing postId", { status: 400 });
+
+    const post = await env.DB.prepare("SELECT id, title, price_cents, status FROM posts WHERE id = ?").bind(postId).first();
+    if (!post || post.status !== "publish") return new Response("文章不存在", { status: 404 });
+    if (!post.price_cents || post.price_cents <= 0) return new Response("该文章无需付费", { status: 400 });
+
+    const cfgRows = await env.DB.prepare(
+      "SELECT key, value FROM config WHERE key IN ('epay_enabled','epay_api_url','epay_pid','epay_key')"
+    ).all();
+    const cfg = {};
+    cfgRows.results.forEach(r => { cfg[r.key] = r.value; });
+
+    if (cfg.epay_enabled !== "1" || !cfg.epay_api_url || !cfg.epay_pid || !cfg.epay_key) {
+      return new Response("站点尚未配置易支付参数", { status: 500 });
+    }
+
+    await env.DB.prepare(
+      "UPDATE orders SET status='expired' WHERE post_id=? AND status='pending' AND created_at < ?"
+    ).bind(postId, Date.now() - 30 * 60000).run().catch(() => {});
+
+    const id = randHex(16);
+    const token = randHex(24);
+    const url = new URL(request.url);
+    const base = `${url.protocol}//${url.host}`;
+
+    await env.DB.prepare(
+      "INSERT INTO orders (id, post_id, amount_cents, channel, status, access_token, created_at) VALUES (?, ?, ?, 'epay', 'pending', ?, ?)"
+    ).bind(id, postId, post.price_cents, token, Date.now()).run();
+
+    const redirectUrl = buildPayUrl(cfg, {
+      id,
+      amount: post.price_cents,
+      subject: post.title,
+      type: "alipay",
+      notifyUrl: `${base}/api/pay-epay-notify`,
+      returnUrl: `${base}/#/post/${postId}`,
+    });
+
+    return new Response(JSON.stringify({ orderId: id, redirectUrl, amount: post.price_cents }), {
+      headers: { "Content-Type": "application/json" }
+    });
+
+  } catch (err) {
+    return new Response(err.message, { status: 500 });
+  }
+}
