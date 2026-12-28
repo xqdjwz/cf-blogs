@@ -1,12 +1,4 @@
 
----
-
-# Blogs.nyc.mn 部署教程
-
-## 演示站
-[blogs.nyc.mn 演示站](https://blogs.nyc.mn/)
-
----
 
 ## 🛠️ 第一阶段：一键获取项目代码
 
