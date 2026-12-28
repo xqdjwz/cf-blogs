@@ -453,7 +453,7 @@ Cloudflare Pages Functions 运行在 edge runtime（V8 isolate），**没有 `no
 3. **后台订单列表“Failed to fetch”**
    - 后台所有请求统一走 `adminFetch()`：自动带鉴权头（密码做 `encodeURIComponent` 编码，兼容中文等非 ASCII 密码）、网络失败自动重试一次、禁用缓存；服务端 `_auth.js` 同时兼容编码前后两种密码形式，并修复了环境变量未设置时 `undefined === undefined` 的鉴权漏洞。
 4. **站点地图**
-   - `sitemap.html` 改为一条链接一行的完整 URL 列表；新增动态 `functions/sitemap.xml.js`（`/sitemap.xml`）与 `functions/robots.txt.js`（`/robots.txt`）。
+   - `sitemap.html` 改为一条链接一行的完整 URL 列表；新增 `functions/_middleware.js` 按路径分发 `/sitemap.xml`（动态 XML 站点地图）与 `/robots.txt`（指向 sitemap.xml；若域名开启了 Cloudflare 托管 robots.txt 会优先由 Cloudflare 返回）。
 5. **域名统一**
    - 全站（页面标题、导航、页脚默认文案、占位符、默认配置、迁移脚本）中的 `blogs.nyc.mn` 已替换为 `blogs.xqdj.qzz.io`，R2 示例域名替换为 `blogsr2.xqdj.qzz.io`。
 6. **数据库自动补齐**

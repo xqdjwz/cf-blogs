@@ -1,6 +1,6 @@
-// 动态站点地图（XML）：GET /sitemap.xml
-// 站点路由为 hash 模式（/#/post/{id}），这里把首页、静态页面与全部已发布文章一并输出，
-// 方便搜索引擎与站长工具抓取。列表按日期倒序。
+// Pages Functions 中间件：处理 /sitemap.xml 与 /robots.txt。
+// 说明：Cloudflare Pages 的函数文件名带点（functions/sitemap.xml.js）不会按预期注册成 /sitemap.xml 路由，
+// 所以统一放在中间件里按路径分发，其余请求直接交给 Pages 静态资源 / API 函数处理。
 import { ensureSchema } from "./api/_db.js";
 
 function escapeXml(str) {
@@ -13,7 +13,7 @@ function escapeXml(str) {
   }[c]));
 }
 
-export async function onRequestGet(context) {
+async function handleSitemapXml(context) {
   const { request, env } = context;
   const origin = new URL(request.url).origin;
 
@@ -54,4 +54,22 @@ export async function onRequestGet(context) {
       "Cache-Control": "public, max-age=600",
     },
   });
+}
+
+function handleRobotsTxt(context) {
+  const origin = new URL(context.request.url).origin;
+  const body = `User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /api/\n\nSitemap: ${origin}/sitemap.xml\n`;
+  return new Response(body, {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "public, max-age=3600",
+    },
+  });
+}
+
+export async function onRequest(context) {
+  const url = new URL(context.request.url);
+  if (url.pathname === "/sitemap.xml") return handleSitemapXml(context);
+  if (url.pathname === "/robots.txt") return handleRobotsTxt(context);
+  return context.next();
 }
