@@ -3,13 +3,7 @@
 // 与其余后台接口（posts.js / config.js / delete.js / upload.js / orders.js 均使用下方同款
 // verifyPassword，优先读取 D1 中管理员后台修改过的密码，其次才回退到环境变量）不一致，
 // 这里同步改为调用同一套校验逻辑，避免管理员在后台修改密码后，本接口仍然只认旧的环境变量密码。
-async function verifyPassword(password, env) {
-  try {
-    const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'admin_password'").first();
-    if (row && row.value) return password === row.value;
-  } catch (e) {}
-  return password === env.ADMIN_PASSWORD;
-}
+import { verifyPassword } from "./_auth.js";
 
 export async function onRequestPost(context) {
   const { request, env } = context;

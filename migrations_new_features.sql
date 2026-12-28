@@ -21,6 +21,8 @@ ALTER TABLE posts ADD COLUMN content_text TEXT DEFAULT '';
 ALTER TABLE posts ADD COLUMN price_cents INTEGER DEFAULT 0;
 ALTER TABLE posts ADD COLUMN is_pinned INTEGER DEFAULT 0;
 ALTER TABLE posts ADD COLUMN tags TEXT DEFAULT '';
+-- 正文 Markdown 备份（未绑定 R2 存储桶时也能保存/读取文章正文；服务端启动时也会自动补齐该字段）
+ALTER TABLE posts ADD COLUMN content_md TEXT DEFAULT '';
 
 -- ============================================================
 -- 批次 B：订单表（支付宝/易支付/HashPay/Stripe 共用同一张订单表）
@@ -75,4 +77,4 @@ INSERT OR IGNORE INTO config (key, value) VALUES ('watermark_opacity', '0.5');
 INSERT OR IGNORE INTO config (key, value) VALUES ('compress_quality', '80');
 INSERT OR IGNORE INTO config (key, value) VALUES ('compress_max_width', '1600');
 
-INSERT OR IGNORE INTO config (key, value) VALUES ('site_copyright', '© 2026 blogs.nyc.mn');
+INSERT OR IGNORE INTO config (key, value) VALUES ('site_copyright', '© 2026 blogs.xqdj.qzz.io');

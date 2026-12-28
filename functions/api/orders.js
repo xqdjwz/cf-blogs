@@ -1,13 +1,8 @@
 // 订单管理（后台专用，需要管理员密码鉴权，复用与其他后台接口一致的 verifyPassword 模式）
 // GET  /api/orders?status=&page=&limit=   -> 列表，支持按状态筛选与分页
 // POST /api/orders  body: { orderId, action: 'mark_paid' }  -> 管理员人工对账，手动标记订单已支付
-async function verifyPassword(password, env) {
-  try {
-    const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'admin_password'").first();
-    if (row && row.value) return password === row.value;
-  } catch (e) {}
-  return password === env.ADMIN_PASSWORD;
-}
+import { verifyPassword } from "./_auth.js";
+import { ensureSchema } from "./_db.js";
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -20,6 +15,7 @@ export async function onRequest(context) {
 
   if (request.method === "GET") {
     try {
+      await ensureSchema(env);
       const status = url.searchParams.get("status") || "";
       const page = parseInt(url.searchParams.get("page")) || 1;
       const limit = parseInt(url.searchParams.get("limit")) || 20;
@@ -56,6 +52,7 @@ export async function onRequest(context) {
 
   if (request.method === "POST") {
     try {
+      await ensureSchema(env);
       const { orderId, action } = await request.json();
       if (!orderId) return new Response("Missing orderId", { status: 400 });
 

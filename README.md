@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS config (
 ```
 
 **第三步（一键初始化站点默认配置数据）：**
-> ⚠️ **重要提示**：请将下面最后一行代码中的 `https://images.blogs.nyc.mn` 替换为您在第三阶段中准备绑定的 **R2 自定义二级域名**（需带上 `https://` 协议头，结尾不带斜杠）如果此时你还没创建R2储存桶你可以先不发送最后一段代码，等后面单独执行一次即可。
+> ⚠️ **重要提示**：请将下面最后一行代码中的 `https://blogsr2.xqdj.qzz.io` 替换为您在第三阶段中准备绑定的 **R2 自定义二级域名**（需带上 `https://` 协议头，结尾不带斜杠）如果此时你还没创建R2储存桶你可以先不发送最后一段代码，等后面单独执行一次即可。
 以下是数据库初始值，你可以根据自己的情况修改。分别是 默认密码 默认网站名称 默认网站二级介绍 默认标签 默认系列分组 默认外链 
 ```sql
 INSERT OR IGNORE INTO config (key, value) VALUES ('admin_password', 'admin123');
@@ -55,10 +55,10 @@ INSERT OR IGNORE INTO config (key, value) VALUES ('site_title', '无服务器数
 INSERT OR IGNORE INTO config (key, value) VALUES ('site_subtitle', '动态闭环系统，基于 Cloudflare Pages + R2 + D1 强力驱动。');
 INSERT OR IGNORE INTO config (key, value) VALUES ('site_categories', '["技术","教程","随笔","思考"]');
 INSERT OR IGNORE INTO config (key, value) VALUES ('site_series', '["科学上网","谷歌系列","NAS系列"]');
-INSERT OR IGNORE INTO config (key, value) VALUES ('site_nav_links', '[{"name": "订阅转换", "url": "https://sub.blogs.nyc.mn"}, {"name": "IP查询", "url": "https://ip.blogs.nyc.mn"}, {"name": "It-Tools工具箱", "url": "https://it.blogs.nyc.mn"}]');
+INSERT OR IGNORE INTO config (key, value) VALUES ('site_nav_links', '[{"name": "订阅转换", "url": "https://sub.blogs.xqdj.qzz.io"}, {"name": "IP查询", "url": "https://ip.blogs.xqdj.qzz.io"}, {"name": "It-Tools工具箱", "url": "https://it.blogs.xqdj.qzz.io"}]');
 INSERT OR IGNORE INTO config (key, value) VALUES ('site_layout_mode', 'standard');
 INSERT OR IGNORE INTO config (key, value) VALUES ('site_popular_limit', '5');
-INSERT OR IGNORE INTO config (key, value) VALUES ('site_r2_domain', 'https://images.blogs.nyc.mn');
+INSERT OR IGNORE INTO config (key, value) VALUES ('site_r2_domain', 'https://blogsr2.xqdj.qzz.io');
 ```
 
 ---
@@ -71,16 +71,16 @@ R2 用于存储文章的 `.md` 源码文件和所有的教程插图，每月享�
 2. 点击 **Create bucket**，命名为 **`blog-images`**，点击创建。
 3. 进入该存储桶 -> 选择 **Settings（设置）** 选项卡。
 4. **绑定自定义域名**：
-   在 **Custom Domains** 下，点击 **Connect Domain**，绑定您的专属二级域名（例如：`images.blogs.nyc.mn`），作为您的 R2 高速资源及图床链接。
+   在 **Custom Domains** 下，点击 **Connect Domain**，绑定您的专属二级域名（例如：`blogsr2.xqdj.qzz.io`），作为您的 R2 高速资源及图床链接。
 5. **配置跨域 CORS 策略**：
    在 **CORS Policy** 区域，点击 **Add CORS policy**，粘贴以下规则并点击 **Save**：
-> ⚠️ **重要提示**：请将下面代码中的 `blogs.nyc.mn` 替换为您绑定的 **自定义域名**，请注意是博客访问的域名，不是R2储存库绑定的二级域名。
+> ⚠️ **重要提示**：请将下面代码中的 `blogs.xqdj.qzz.io` 替换为您绑定的 **自定义域名**，请注意是博客访问的域名，不是R2储存库绑定的二级域名。
    ```json
    [
      {
        "AllowedOrigins": [
-         "https://blogs.nyc.mn",
-         "http://blogs.nyc.mn",
+         "https://blogs.xqdj.qzz.io",
+         "http://blogs.xqdj.qzz.io",
          "https://*.pages.dev"
        ],
        "AllowedMethods": [
@@ -134,7 +134,7 @@ R2 用于存储文章的 `.md` 源码文件和所有的教程插图，每月享�
 
 ## 🎉 第五阶段：进入后台与使用
 
-1. **进入后台**：在浏览器中直接访问：**`您的博客域名/admin.html`**（例如：`https://blogs.nyc.mn/admin.html`）。
+1. **进入后台**：在浏览器中直接访问：**`您的博客域名/admin.html`**（例如：`https://blogs.xqdj.qzz.io/admin.html`）。
 2. **首次登录**：输入在第二阶段中 D1 初始化的密码 **`admin123`** 登录。
 3. **安全修改密码**：点击左下角的“改密”链接。新密码将直接加密写入 D1 数据库中实时生效。
 4. **在线配置**：直接在管理面板的“站点全局配置”中，在线修改 R2 访问域名、网站标题、副标题、一二级导航菜单并保存，首页即可瞬间完成更新，告别每次修改配置都需要重新部署代码的繁琐流程！
@@ -263,8 +263,8 @@ Cloudflare Pages Functions 运行在 edge runtime（V8 isolate），**没有 `no
 
 ### 7. 页脚改版：隐私政策 / 免责声明 / 站点地图 + 可编辑版权
 
-1. `index.html` 原来的页脚文案「blogs.nyc.mn • 自适应 6.5 极速前端版」与「Powered by Cloudflare Pages」已移除，替换为三个链接：**隐私政策**、**免责声明**、**站点地图**，分别对应项目根目录下新建的 `privacy.html`、`disclaimer.html`、`sitemap.html`。这三个页面复用了首页的视觉风格（含日夜模式），内容是**通用模板文案**，请根据您站点的实际情况自行修改里面的具体条款。
-2. 页脚左侧新增了一行可由后台编辑的版权文字，默认值为 `© 2026 blogs.nyc.mn`，存储在 `config` 表的 `site_copyright` 字段中：
+1. `index.html` 原来的页脚文案「blogs.xqdj.qzz.io • 自适应 6.5 极速前端版」与「Powered by Cloudflare Pages」已移除，替换为三个链接：**隐私政策**、**免责声明**、**站点地图**，分别对应项目根目录下新建的 `privacy.html`、`disclaimer.html`、`sitemap.html`。这三个页面复用了首页的视觉风格（含日夜模式），内容是**通用模板文案**，请根据您站点的实际情况自行修改里面的具体条款。
+2. 页脚左侧新增了一行可由后台编辑的版权文字，默认值为 `© 2026 blogs.xqdj.qzz.io`，存储在 `config` 表的 `site_copyright` 字段中：
    - `GET /api/config` 会在公开响应中返回该字段（它不属于敏感字段）；
    - 在后台「站点全局配置」页新增了「页脚版权文字」输入框，修改后点击「更新配置」即可保存；
    - `index.html` 加载时会从 `/api/config` 获取该字段并显示在页脚左侧。
@@ -435,3 +435,28 @@ Cloudflare Pages Functions 运行在 edge runtime（V8 isolate），**没有 `no
 - `functions/api/publish.js`（鉴权方式改为与其余接口一致的 `verifyPassword()`）
 - `migrations_new_features.sql`（追加「第五步」`tags` 字段迁移）
 - `README.md`（本次更新说明、安全自查记录章节）
+
+
+
+---
+
+## 🛠️ 第五轮修复：后台编辑取不出正文 / 无法新增文章 / 订单列表 / 站点地图 / 域名统一
+
+本轮针对线上站点（https://blogs.xqdj.qzz.io）反馈的问题做了如下修复：
+
+1. **后台编辑文章一直卡在“正在从 R2 提取正文内容...”、前台不显示正文**
+   - 原因：后台编辑直接由浏览器跨域请求 `site_r2_domain/posts/{id}.md`，并把占位文字写进编辑器，读取慢或失败时容易把占位文字误保存成正文；前台 `post-content.js` 也依赖 R2 公网域名 HTTP 拉取。
+   - 修复：新增 `GET /api/post-content?id=xxx&raw=1`（管理员鉴权）供后台读取原始 Markdown；服务端正文读取顺序改为 **R2 绑定直读 → D1 `content_md` 备份 → R2 公网域名 HTTP 兜底**，不再依赖浏览器跨域请求 R2，也不再往编辑器写占位文字（读取期间禁用编辑器并禁止保存）。
+2. **后台无法新增文章**
+   - 原因：线上 Pages 项目没有绑定 R2 存储桶（`env.MY_BUCKET` 为空），发布接口写入 R2 时报错。
+   - 修复：新增 `functions/api/_db.js` 的 `getBucket(env)`，自动识别任意名称的 R2 绑定；发布文章时正文同时备份到 D1 新增字段 `content_md`，即使没有 R2 绑定也能正常发布与读取正文。**请仍在 Cloudflare Pages 项目 Settings → Bindings 中添加 R2 bucket binding，变量名 `MY_BUCKET`（绑定存放图片的存储桶）并重新部署**，图片上传才可用。
+3. **后台订单列表“Failed to fetch”**
+   - 后台所有请求统一走 `adminFetch()`：自动带鉴权头（密码做 `encodeURIComponent` 编码，兼容中文等非 ASCII 密码）、网络失败自动重试一次、禁用缓存；服务端 `_auth.js` 同时兼容编码前后两种密码形式，并修复了环境变量未设置时 `undefined === undefined` 的鉴权漏洞。
+4. **站点地图**
+   - `sitemap.html` 改为一条链接一行的完整 URL 列表；新增动态 `functions/sitemap.xml.js`（`/sitemap.xml`）与 `functions/robots.txt.js`（`/robots.txt`）。
+5. **域名统一**
+   - 全站（页面标题、导航、页脚默认文案、占位符、默认配置、迁移脚本）中的 `blogs.nyc.mn` 已替换为 `blogs.xqdj.qzz.io`，R2 示例域名替换为 `blogsr2.xqdj.qzz.io`。
+6. **数据库自动补齐**
+   - 服务端首次请求会自动创建缺失的表并补齐 `posts` 表的 `content_text / price_cents / is_pinned / tags / content_md` 字段，无需再手动逐条执行 `ALTER TABLE`（手动执行迁移脚本仍然兼容）。
+7. **付费文章无免费预览时不再空白**
+   - 付费文章未插入 `<!--paywall-->` 标记时，详情页会先显示文章摘要作为试读说明，再显示付费墙。

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
-    <title>blogs.nyc.mn - 后台控制面板</title>
+    <title>blogs.xqdj.qzz.io - 后台控制面板</title>
     <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
@@ -53,7 +53,7 @@
                 <div class="flex flex-col border-b border-zinc-100 pb-5">
                     <div class="flex items-center space-x-2 mb-4">
                         <span class="w-3.5 h-3.5 bg-amber-500 rounded-full"></span>
-                        <span id="sidebar-site-title" class="text-sm font-bold tracking-tight text-zinc-900 line-clamp-1">blogs.nyc.mn 后台</span>
+                        <span id="sidebar-site-title" class="text-sm font-bold tracking-tight text-zinc-900 line-clamp-1">blogs.xqdj.qzz.io 后台</span>
                     </div>
                     <a href="./" target="_blank" class="w-full flex items-center justify-center space-x-2 px-3 py-2.5 rounded-lg text-xs font-semibold text-zinc-500 hover:text-zinc-900 bg-zinc-50 hover:bg-zinc-100 transition-all border border-zinc-200/60">
                         <span>🏠</span> <span>打开网站前台 ↗</span>
@@ -205,7 +205,7 @@
                                 <div>
                                     <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">首页特色封面图 URL</label>
                                     <div class="flex gap-2">
-                                        <input type="text" id="admin-cover" class="flex-grow border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="https://images.blogs.nyc.mn/xxx.png">
+                                        <input type="text" id="admin-cover" class="flex-grow border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="https://blogsr2.xqdj.qzz.io/xxx.png">
                                         <button onclick="triggerCoverUpload()" class="bg-zinc-800 hover:bg-zinc-900 text-white text-xs px-4 rounded-lg font-bold transition-all shrink-0">上传</button>
                                     </div>
                                     <input type="file" id="cover-file-input" accept="image/*" class="hidden" onchange="handleCoverFileSelected()">
@@ -256,7 +256,7 @@
                         <div class="bg-white p-8 rounded-xl border border-zinc-100 shadow-sm space-y-6">
                             <div class="space-y-1.5">
                                 <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">R2 存储桶公网访问域名</label>
-                                <input type="text" id="config-r2-domain" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="例如: https://images.blogs.nyc.mn">
+                                <input type="text" id="config-r2-domain" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="例如: https://blogsr2.xqdj.qzz.io">
                                 <span class="text-[10px] text-zinc-400 block mt-1">用于在前后台提取并加载存放在 R2 中的文章内容及媒体文件。</span>
                             </div>
 
@@ -298,7 +298,7 @@
 
                             <div class="space-y-1.5">
                                 <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">右上角外链导航 (格式: 名称, 链接，一行一个)</label>
-                                <textarea id="config-nav-links" rows="4" class="w-full border border-zinc-200 rounded-xl p-4 text-[16px] md:text-xs font-mono focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="订阅转换, https://sub.blogs.nyc.mn&#10;IP查询, https://ip.blogs.nyc.mn"></textarea>
+                                <textarea id="config-nav-links" rows="4" class="w-full border border-zinc-200 rounded-xl p-4 text-[16px] md:text-xs font-mono focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="订阅转换, https://sub.blogs.xqdj.qzz.io&#10;IP查询, https://ip.blogs.xqdj.qzz.io"></textarea>
                                 <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-100 text-[11px] text-zinc-400 leading-relaxed mt-1">
                                     <span class="font-bold text-zinc-500">💡 书写说明：</span>每一行代表一个链接，请使用 <strong>英文半角逗号</strong> <code class="bg-white px-1 py-0.5 rounded border border-zinc-200">,</code> 隔开名称和链接。
                                 </div>
@@ -306,7 +306,7 @@
 
                             <div class="pt-2 border-t border-zinc-100 space-y-1.5">
                                 <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">页脚版权文字</label>
-                                <input type="text" id="config-copyright" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="© 2026 blogs.nyc.mn">
+                                <input type="text" id="config-copyright" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="© 2026 blogs.xqdj.qzz.io">
                                 <span class="text-[10px] text-zinc-400 block mt-1">显示在前台页脚左侧，留空则使用默认文案。</span>
                             </div>
 
@@ -323,7 +323,7 @@
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div class="space-y-1.5">
                                             <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">水印文字内容</label>
-                                            <input type="text" id="config-watermark-text" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="例如：blogs.nyc.mn">
+                                            <input type="text" id="config-watermark-text" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="例如：blogs.xqdj.qzz.io">
                                         </div>
                                         <div class="space-y-1.5">
                                             <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">水印位置</label>
@@ -556,6 +556,44 @@
         let WATERMARK_CONFIG = { enabled: false, text: '', position: 'br', fontSize: 24, opacity: 0.5 };
         let COMPRESS_CONFIG = { quality: 0.8, maxWidth: 1600 };
         let ordersCurrentPage = 1;
+        let globalLayoutMode = "standard";
+        let editorLoading = false;
+
+        // 后台请求统一走 adminFetch：
+        // 1. 自动带上 Authorization（对密码做 encodeURIComponent，避免密码含中文等字符时浏览器直接报 Failed to fetch）；
+        // 2. 网络偶发失败（连接中断 / 冷启动）自动重试一次；
+        // 3. 默认禁用缓存。
+        async function adminFetch(url, options = {}) {
+            const password = getActivePassword();
+            const headers = Object.assign({}, options.headers || {});
+            if (password) headers['Authorization'] = encodeURIComponent(password);
+            const opts = Object.assign({}, options, { headers, cache: 'no-store' });
+            try {
+                return await fetch(url, opts);
+            } catch (err) {
+                return await fetch(url, opts);
+            }
+        }
+
+        // 文章 ID 只保留字母/数字/下划线/短横线；中文标题生成的文章 ID 会自动回退为 post-日期-随机串
+        function generatePostId(title) {
+            let base = String(title || '').toLowerCase()
+                .replace(/[^a-z0-9_-]+/g, '-')
+                .replace(/-+/g, '-')
+                .replace(/^-+|-+$/g, '')
+                .slice(0, 80);
+            if (!base) {
+                base = 'post-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6);
+            }
+            const usedIds = new Set((window.allPosts || []).map(p => p.id));
+            let id = base;
+            let n = 2;
+            while (usedIds.has(id)) {
+                id = `${base}-${n}`;
+                n += 1;
+            }
+            return id;
+        }
 
         window.addEventListener('load', async () => {
             const password = getActivePassword();
@@ -661,16 +699,14 @@
 
         async function loadSiteConfig() {
             try {
-                const res = await fetch('./api/config?_t=' + Date.now(), {
-                    headers: { 'Authorization': getActivePassword() }
-                });
+                const res = await adminFetch('./api/config?_t=' + Date.now());
                 if (!res.ok) throw new Error();
                 const data = await res.json();
                 
-                const title = data.site_title || "Blogs.nyc.mn";
+                const title = data.site_title || "blogs.xqdj.qzz.io";
                 activeCategories = JSON.parse(data.site_categories || '["技术","教程","随笔","思考"]');
                 activeSeriesList = JSON.parse(data.site_series || '["科学上网","谷歌系列","NAS系列"]');
-                const rawNavLinks = JSON.parse(data.site_nav_links || '[{"name": "订阅转换", "url": "https://sub.blogs.nyc.mn"}]');
+                const rawNavLinks = JSON.parse(data.site_nav_links || '[{"name": "订阅转换", "url": "https://sub.blogs.xqdj.qzz.io"}]');
                 globalLayoutMode = data.site_layout_mode || "standard";
                 const sitePopularLimit = data.site_popular_limit || "5";
                 
@@ -713,7 +749,7 @@
                 document.getElementById('config-stripe-secret-key').value = data.stripe_secret_key || '';
                 document.getElementById('config-stripe-webhook-secret').value = data.stripe_webhook_secret || '';
 
-                document.getElementById('config-copyright').value = data.site_copyright || '© 2026 blogs.nyc.mn';
+                document.getElementById('config-copyright').value = data.site_copyright || '© 2026 blogs.xqdj.qzz.io';
 
                 document.getElementById('config-watermark-enabled').checked = data.watermark_enabled === '1';
                 document.getElementById('config-watermark-text').value = data.watermark_text || '';
@@ -745,6 +781,7 @@
                 console.error("加载全局配置出错:", err);
                 activeCategories = ["技术", "教程", "随笔", "思考"];
                 activeSeriesList = ["科学上网", "谷歌系列", "NAS系列"];
+                globalLayoutMode = "standard";
                 fillCategorySelect();
                 fillSeriesSelect();
                 fillAdminFilterSelects();
@@ -837,7 +874,7 @@
             const site_layout_mode = document.getElementById('config-layout-mode').value;
             const site_popular_limit = safeGetValue('config-popular-limit').trim() || "5";
             const site_r2_domain = safeGetValue('config-r2-domain').trim();
-            const site_copyright = safeGetValue('config-copyright').trim() || '© 2026 blogs.nyc.mn';
+            const site_copyright = safeGetValue('config-copyright').trim() || '© 2026 blogs.xqdj.qzz.io';
 
             const alipay_enabled = document.getElementById('config-alipay-enabled').checked;
             const alipay_app_id = safeGetValue('config-alipay-appid').trim();
@@ -886,9 +923,9 @@
             if (btn2) { btn2.innerText = '正在提交...'; btn2.disabled = true; }
 
             try {
-                const res = await fetch('./api/config', {
+                const res = await adminFetch('./api/config', {
                     method: 'POST',
-                    headers: { 'Authorization': password, 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         site_title: title,
                         site_subtitle: subtitle,
@@ -1066,9 +1103,8 @@
             formData.append('image', processedFile);
 
             try {
-                const res = await fetch('./api/upload', {
+                const res = await adminFetch('./api/upload', {
                     method: 'POST',
-                    headers: { 'Authorization': password },
                     body: formData
                 });
 
@@ -1092,10 +1128,7 @@
             tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-zinc-400 text-xs">正在读取数据库...</td></tr>';
             
             try {
-                const password = getActivePassword(); 
-                const response = await fetch('./api/posts?_t=' + Date.now(), {
-                    headers: { 'Authorization': password } 
-                });
+                const response = await adminFetch('./api/posts?_t=' + Date.now());
                 const posts = await response.json();
                 window.allPosts = posts.results || posts;
                 renderAdminTableRows(window.allPosts);
@@ -1158,6 +1191,8 @@
 
         function startNewPost() {
             isEditing = false;
+            editorLoading = false;
+            if (vditorInstance) { try { vditorInstance.enable(); } catch (e) {} }
             
             const adminId = document.getElementById('admin-id');
             if (adminId) { adminId.disabled = false; adminId.value = ''; }
@@ -1194,8 +1229,10 @@
         async function publishPost() {
             const btn = document.getElementById('publish-btn');
             try {
-                const password = getActivePassword();
-                const id = safeGetValue('admin-id').trim();
+                if (editorLoading) {
+                    alert('正文还在读取中，请稍候再保存。');
+                    return;
+                }
                 const title = safeGetValue('admin-title').trim(); 
                 const summary = safeGetValue('admin-summary').trim();
                 const cover = safeGetValue('admin-cover').trim();
@@ -1206,6 +1243,18 @@
                 const price_cents = Math.round((parseFloat(safeGetValue('admin-price')) || 0) * 100);
                 const is_pinned = document.getElementById('admin-pinned') ? document.getElementById('admin-pinned').checked : false;
                 const tags = safeGetValue('admin-tags').trim();
+
+                let id = safeGetValue('admin-id').trim();
+                const ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
+                if (!isEditing) {
+                    // 新建文章：ID 为空、含中文/非法字符、或与已有文章重复时，自动生成一个合法且不重复的 ID
+                    const exists = (window.allPosts || []).some(p => p.id === id);
+                    if (!id || !ID_RE.test(id) || exists) {
+                        id = generatePostId(title);
+                        const idInput = document.getElementById('admin-id');
+                        if (idInput) idInput.value = id;
+                    }
+                }
 
                 if (!vditorInstance) {
                     alert('系统检测到 Vditor 编辑器正在从云端加载中，请稍等 2 秒再试。');
@@ -1223,18 +1272,19 @@
                     btn.disabled = true; 
                 }
 
-                const res = await fetch('./api/posts', {
+                const res = await adminFetch('./api/posts', {
                     method: 'POST',
-                    headers: { 'Authorization': password, 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         id, title, summary, content, category, cover, series, status, weight, price_cents, is_pinned, tags,
                         layout_mode: globalLayoutMode, 
+                        is_new: !isEditing,
                         date: new Date().toISOString().split('T')[0]
                     })
                 });
 
                 if (!res.ok) throw new Error(await res.text());
-                alert('文章同步发布成功！');
+                alert('文章同步发布成功！文章 ID：' + id);
                 
                 await refreshAdminTable();
                 startNewPost();
@@ -1287,19 +1337,36 @@
                 setSelectValue('admin-status', post.status || 'publish');
 
                 if (!vditorInstance) { alert('编辑器异常，请刷新页面。'); return; }
-                vditorInstance.setValue('正在从 R2 提取正文内容...');
 
                 switchTab('panel-editor');
 
-                const r2Base = R2_DOMAIN || window.location.origin;
-                const res = await fetch(`${r2Base}/posts/${post.id}.md?_t=` + Date.now());
-                if (!res.ok) throw new Error();
-                const text = await res.text();
-                vditorInstance.setValue(text);
-
+                // 通过服务端接口读取原始 Markdown（服务端优先从 R2 绑定直读，其次读 D1 备份），
+                // 不再由浏览器跨域直连 R2 域名：避免 CORS/域名不可达导致一直卡在“提取正文”，
+                // 也不再往编辑器里写入占位文字，防止误把占位文字保存成正文。
+                editorLoading = true;
+                try { vditorInstance.disabled(); } catch (e) {}
+                try { await vditorInstance.setValue(''); } catch (e) {}
+                try {
+                    const res = await adminFetch(`./api/post-content?id=${encodeURIComponent(post.id)}&raw=1&_t=` + Date.now());
+                    if (!res.ok) throw new Error(await res.text());
+                    const data = await res.json();
+                    let text = data.content || '';
+                    // 清理历史上误保存进去的占位文字
+                    if (text.trim() === '正在从 R2 提取正文内容...') text = '';
+                    await vditorInstance.setValue(text);
+                    if (data.exists === false) {
+                        alert('未找到该文章的正文内容，编辑器已置空，请重新填写正文后保存。');
+                    }
+                } catch (e) {
+                    alert('读取正文失败：' + (e && e.message ? e.message : e));
+                    try { await vditorInstance.setValue(''); } catch (e2) {}
+                } finally {
+                    editorLoading = false;
+                    try { vditorInstance.enable(); } catch (e) {}
+                }
             } catch (e) {
-                alert('从 R2 读取正文失败，请确认跨域 CORS 策略已经正常设置。');
-                vditorInstance.setValue('');
+                editorLoading = false;
+                alert('打开编辑器失败：' + (e && e.message ? e.message : e));
             }
         }
 
@@ -1308,9 +1375,9 @@
             if (!confirm(`警告：该操作将同时清除 D1 中的该文章记录，并物理清除该文章引用的 R2 媒体文件，是否继续？`)) return;
 
             try {
-                const res = await fetch('./api/delete', {
+                const res = await adminFetch('./api/delete', {
                     method: 'POST',
-                    headers: { 'Authorization': password, 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ id })
                 });
 
@@ -1353,18 +1420,17 @@
             tbody.innerHTML = '<tr><td colspan="7" class="py-4 text-center text-zinc-400 text-xs">正在读取订单数据...</td></tr>';
 
             try {
-                const password = getActivePassword();
                 const status = safeGetValue('orders-filter-status');
                 let url = `./api/orders?page=${ordersCurrentPage}&limit=20&_t=${Date.now()}`;
                 if (status) url += `&status=${encodeURIComponent(status)}`;
 
-                const res = await fetch(url, { headers: { 'Authorization': password } });
+                const res = await adminFetch(url);
                 if (!res.ok) throw new Error(await res.text());
                 const data = await res.json();
                 renderOrdersTableRows(data.results || []);
                 renderOrdersPagination(data.total || 0, data.limit || 20, ordersCurrentPage);
             } catch (err) {
-                tbody.innerHTML = '<tr><td colspan="7" class="py-4 text-center text-red-500 text-xs">订单列表加载失败: ' + err.message + '</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="py-4 text-center text-red-500 text-xs">订单列表加载失败: ' + escapeHtml(err && err.message ? err.message : String(err)) + '</td></tr>';
             }
         }
 
@@ -1423,11 +1489,10 @@
 
         async function markOrderPaid(orderId) {
             if (!confirm('确认该笔订单已线下/人工核实收到款项，手动标记为已支付？')) return;
-            const password = getActivePassword();
             try {
-                const res = await fetch('./api/orders', {
+                const res = await adminFetch('./api/orders', {
                     method: 'POST',
-                    headers: { 'Authorization': password, 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ orderId, action: 'mark_paid' })
                 });
                 if (!res.ok) throw new Error(await res.text());

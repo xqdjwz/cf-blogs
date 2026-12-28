@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>blogs.nyc.mn - 数字花园</title>
+    <title>blogs.xqdj.qzz.io - 数字花园</title>
     <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -40,7 +40,7 @@
             <div class="flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-8 w-full md:w-auto">
                 <a href="#/" class="flex items-center space-x-2 shrink-0">
                     <span class="w-3.5 h-3.5 bg-amber-500 rounded-full flex items-center justify-center animate-pulse"></span>
-                    <span id="nav-site-title" class="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-100">blogs.nyc.mn</span>
+                    <span id="nav-site-title" class="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-100">blogs.xqdj.qzz.io</span>
                 </a>
                 
                 <div id="series-navbar-container" class="flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider"></div>
@@ -147,7 +147,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="flex items-center space-x-2">
                 <span class="w-2 h-2 bg-amber-500 rounded-full inline-block"></span>
-                <span id="footer-copyright">© 2026 blogs.nyc.mn</span>
+                <span id="footer-copyright">© 2026 blogs.xqdj.qzz.io</span>
             </div>
             <div class="flex items-center gap-4 text-[11px] text-zinc-400 dark:text-zinc-500">
                 <a href="./privacy.html" class="hover:underline hover:text-amber-500 transition-colors">隐私政策</a>
@@ -259,11 +259,11 @@
                 if (!res.ok) throw new Error();
                 const data = await res.json();
                 
-                const title = data.site_title || "Blogs.nyc.mn";
+                const title = data.site_title || "blogs.xqdj.qzz.io";
                 const subtitle = data.site_subtitle || "无服务器数字花园";
                 activeCategories = JSON.parse(data.site_categories || '["技术","教程","随笔","思考"]');
                 activeSeriesList = JSON.parse(data.site_series || '["科学上网","谷歌系列","NAS系列"]');
-                const rawNavLinks = JSON.parse(data.site_nav_links || '[{"name": "订阅转换", "url": "https://sub.blogs.nyc.mn"}]');
+                const rawNavLinks = JSON.parse(data.site_nav_links || '[{"name": "订阅转换", "url": "https://sub.blogs.xqdj.qzz.io"}]');
                 globalLayoutMode = data.site_layout_mode || "standard";
                 
                 globalPopularLimit = parseInt(data.site_popular_limit) || 5;
@@ -278,7 +278,7 @@
                 if (badge) badge.innerText = `TOP ${globalPopularLimit}`;
 
                 const footerCopyrightEl = document.getElementById('footer-copyright');
-                if (footerCopyrightEl) footerCopyrightEl.innerText = data.site_copyright || '© 2026 blogs.nyc.mn';
+                if (footerCopyrightEl) footerCopyrightEl.innerText = data.site_copyright || '© 2026 blogs.xqdj.qzz.io';
 
                 renderCustomNavbarLinks(rawNavLinks);
                 renderCategoryFilters();
@@ -287,7 +287,7 @@
                 console.error("加载全局配置出错:", err);
                 activeCategories = ["技术", "教程", "随笔", "思考"];
                 activeSeriesList = ["科学上网", "谷歌系列", "NAS系列"];
-                document.title = "blogs.nyc.mn";
+                document.title = "blogs.xqdj.qzz.io";
                 renderCategoryFilters();
             }
         }
@@ -644,9 +644,15 @@
                 removePaywallBox(); // 插入新内容前再次保险清除：确保任意时刻 DOM 中最多只有一个 #paywall-box
 
                 // data.content 为空字符串时（整篇都是付费内容、且无 <!--paywall--> 标记导致 freePart 为空），
-                // 直接渲染为空，不生成任何“空的正文块”；付费墙是否渲染完全由 data.locked 决定，与是否有预览内容无关，
-                // 不会因为 freePart 为空而触发额外/重复的渲染逻辑。
-                postContent.innerHTML = data.content ? marked.parse(data.content) : '';
+                // 用摘要作为付费前的试读说明，避免详情页正文区域完全空白；付费墙是否渲染完全由 data.locked 决定，
+                // 与是否有预览内容无关，不会因为 freePart 为空而触发额外/重复的渲染逻辑。
+                let bodyHtml = data.content ? marked.parse(data.content) : '';
+                if (!bodyHtml && data.locked) {
+                    bodyHtml = data.summary
+                        ? `<p class="text-zinc-500 dark:text-zinc-400 text-sm leading-relaxed">${escapeHtml(data.summary)}</p>`
+                        : `<p class="text-zinc-400 dark:text-zinc-500 text-sm">本文为付费内容，支付后即可查看全文。</p>`;
+                }
+                postContent.innerHTML = bodyHtml;
 
                 const dateEl = document.getElementById('post-date');
                 if (dateEl) dateEl.innerText = data.date || '';

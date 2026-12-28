@@ -1,16 +1,13 @@
-async function verifyPassword(password, env) {
-  try {
-    const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'admin_password'").first();
-    if (row && row.value) {
-      return password === row.value;
-    }
-  } catch (e) {}
-  return password === env.ADMIN_PASSWORD;
-}
+import { verifyPassword } from "./_auth.js";
+import { ensureSchema } from "./_db.js";
 
 export async function onRequestPost(context) {
   const { request, env } = context;
   const { action, password, newPassword } = await request.json();
+
+  try {
+    await ensureSchema(env);
+  } catch (e) {}
 
   // 1. 登录验证
   if (action === "login") {

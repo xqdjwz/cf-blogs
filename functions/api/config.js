@@ -1,10 +1,5 @@
-async function verifyPassword(password, env) {
-  try {
-    const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'admin_password'").first();
-    if (row && row.value) return password === row.value;
-  } catch (e) {}
-  return password === env.ADMIN_PASSWORD;
-}
+import { verifyPassword } from "./_auth.js";
+import { ensureSchema } from "./_db.js";
 
 // 支付渠道密钥/开关以及水印、压缩参数均视为"后台内部配置"，仅管理员鉴权请求可见；
 // 公开 GET 请求不会返回任何渠道密钥字段。前台判断某渠道是否可用，请改用 /api/pay-channels
@@ -32,6 +27,7 @@ export async function onRequest(context) {
   // 1. GET 请求：公开获取站点配置（公开字段），管理员鉴权后额外返回内部/敏感字段
   if (request.method === "GET") {
     try {
+      await ensureSchema(env);
       const authHeader = request.headers.get("Authorization");
       const isAdmin = await verifyPassword(authHeader, env);
 
@@ -68,6 +64,7 @@ export async function onRequest(context) {
     }
 
     try {
+      await ensureSchema(env);
       const body = await request.json();
       const {
         site_title, site_subtitle, site_categories, site_series, site_nav_links,
@@ -96,7 +93,7 @@ export async function onRequest(context) {
         stmt.bind("site_layout_mode", site_layout_mode),
         stmt.bind("site_popular_limit", String(site_popular_limit)),
         stmt.bind("site_r2_domain", site_r2_domain ? String(site_r2_domain).trim() : ""),
-        stmt.bind("site_copyright", site_copyright ? String(site_copyright).trim() : "\u00a9 2026 blogs.nyc.mn"),
+        stmt.bind("site_copyright", site_copyright ? String(site_copyright).trim() : "\u00a9 2026 blogs.xqdj.qzz.io"),
 
         stmt.bind("alipay_enabled", alipay_enabled ? "1" : "0"),
         stmt.bind("alipay_app_id", alipay_app_id ? String(alipay_app_id).trim() : ""),

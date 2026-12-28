@@ -11,13 +11,8 @@
 //   compress_quality / compress_max_width / watermark_* 等参数，在本地把图片绘制到 canvas 上
 //   （缩放 + 叠加水印文字），导出为压缩后的 Blob，再调用本接口上传。
 // - 本文件只负责把收到的文件原样写入 R2，不做任何二次处理；服务端能稳定支持的只有"透传存储"。
-async function verifyPassword(password, env) {
-  try {
-    const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'admin_password'").first();
-    if (row && row.value) return password === row.value;
-  } catch (e) {}
-  return password === env.ADMIN_PASSWORD;
-}
+import { verifyPassword } from "./_auth.js";
+import { ensureSchema, getBucket } from "./_db.js";
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -28,15 +23,21 @@ export async function onRequestPost(context) {
   }
 
   try {
+    await ensureSchema(env);
     const formData = await request.formData();
     const file = formData.get('image');
     if (!file) return new Response('No file', { status: 400 });
+
+    const bucket = getBucket(env);
+    if (!bucket) {
+      return new Response("未检测到 R2 存储桶绑定：请在 Cloudflare Pages 项目 Settings → Bindings 中添加 R2 bucket binding，变量名填 MY_BUCKET，并重新部署后再上传图片。", { status: 500 });
+    }
 
     const fileExtension = file.name.split('.').pop();
     const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${fileExtension}`;
 
     // 将图片流写入 R2 存储桶
-    await env.MY_BUCKET.put(fileName, file.stream(), {
+    await bucket.put(fileName, file.stream(), {
       httpMetadata: { contentType: file.type }
     });
 
