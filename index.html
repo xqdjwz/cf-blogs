@@ -115,12 +115,13 @@
     </main>
 
     <!-- 支付宝当面付扫码弹窗 -->
-    <div id="pay-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4">
-        <div class="bg-white dark:bg-zinc-800 p-6 rounded-2xl w-full max-w-xs shadow-xl space-y-4 text-center">
-            <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100">扫码 / 跳转完成支付</h3>
+    <div id="pay-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4 py-6 overflow-y-auto">
+        <div id="pay-modal-card" class="bg-white dark:bg-zinc-800 p-6 rounded-2xl w-full max-w-xs shadow-xl space-y-4 text-center">
+            <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100">扫码 / 页面内完成支付</h3>
             <p class="text-xs text-zinc-400 dark:text-zinc-500">金额：<span id="pay-amount" class="text-amber-600 font-bold"></span> 元</p>
-            <div id="pay-qrcode-container" class="w-44 h-44 mx-auto bg-zinc-50 dark:bg-zinc-900 rounded-xl flex items-center justify-center border border-zinc-100 dark:border-zinc-700"></div>
-            <p id="pay-status" class="text-xs text-zinc-400 dark:text-zinc-500">请使用支付宝扫码完成支付，支付后将自动解锁...</p>
+            <div id="pay-qrcode-container" class="w-44 h-44 mx-auto bg-zinc-50 dark:bg-zinc-900 rounded-xl flex items-center justify-center border border-zinc-100 dark:border-zinc-700 overflow-hidden"></div>
+            <div id="pay-fallback" class="text-[11px] text-zinc-400 dark:text-zinc-500"></div>
+            <p id="pay-status" class="text-xs text-zinc-400 dark:text-zinc-500">请完成支付，支付后将自动解锁...</p>
             <button onclick="closePayModal()" class="text-xs text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 underline">取消支付</button>
         </div>
     </div>
@@ -228,6 +229,7 @@
             await fetchNavMeta();   
             await fetchPayChannels();
             handleRouting();        
+            resumePendingPayment();
         });
 
         let availablePayChannels = [];
@@ -733,17 +735,20 @@
                 ? availablePayChannels
                 : [{ id: 'alipay', label: '支付宝扫码支付' }];
 
-            // 易支付渠道需要让用户选择支付宝还是微信：拆成两个按钮分别传 payType=alipay / wxpay
+            // 易支付渠道根据后台开关显示支付宝 / 微信按钮（payTypes），按钮文字取后台自定义的显示名称
             const buttonsHtml = channels.map(ch => {
                 if (ch.id === 'epay') {
-                    return `
-                        <button onclick="startPay('epay', '${escapeJsString(postId)}', 'alipay')" class="${channelStyles.epay} text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm">
-                            支付宝支付（易支付）
-                        </button>
-                        <button onclick="startPay('epay', '${escapeJsString(postId)}', 'wxpay')" class="${channelStyles.epay_wxpay} text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm">
-                            微信支付（易支付）
-                        </button>
-                    `;
+                    const types = Array.isArray(ch.payTypes) && ch.payTypes.length > 0 ? ch.payTypes : ['alipay', 'wxpay'];
+                    const labels = ch.labels || {};
+                    return types.map(t => {
+                        const label = labels[t] || (t === 'wxpay' ? '微信支付（易支付）' : '支付宝支付（易支付）');
+                        const style = t === 'wxpay' ? channelStyles.epay_wxpay : channelStyles.epay;
+                        return `
+                            <button onclick="startPay('epay', '${escapeJsString(postId)}', '${t}')" class="${style} text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm">
+                                ${escapeHtml(label)}
+                            </button>
+                        `;
+                    }).join('');
                 }
                 return `
                     <button onclick="startPay('${escapeJsString(ch.id)}', '${escapeJsString(postId)}')" class="${channelStyles[ch.id] || 'bg-zinc-700 hover:bg-zinc-800'} text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm">
@@ -763,7 +768,104 @@
         }
 
         let payPollTimer = null;
+        let activePayOrderId = null;
+        let payPollDeadline = 0;
         let currentPostId = null;
+
+        const PENDING_ORDER_KEY = 'pending_order';
+
+        function savePendingOrder(orderId, postId) {
+            try {
+                localStorage.setItem(PENDING_ORDER_KEY, JSON.stringify({ orderId, postId, ts: Date.now() }));
+            } catch (e) {}
+        }
+        function clearPendingOrder() {
+            try { localStorage.removeItem(PENDING_ORDER_KEY); } catch (e) {}
+        }
+        function readPendingOrder() {
+            try {
+                const p = JSON.parse(localStorage.getItem(PENDING_ORDER_KEY) || 'null');
+                if (p && p.orderId) return p;
+            } catch (e) {}
+            return null;
+        }
+
+        function currentHashPostId() {
+            const hash = window.location.hash || '';
+            if (!hash.startsWith('#/post/')) return null;
+            return decodeURIComponent(hash.replace('#/post/', ''));
+        }
+
+        // 查询订单是否已支付；已支付则保存解锁凭证并刷新文章正文
+        async function checkPayStatus(orderId, silent) {
+            try {
+                const q = await fetch(`./api/pay-query?orderId=${encodeURIComponent(orderId)}&_t=` + Date.now());
+                const qd = await q.json();
+                if (qd && qd.paid) {
+                    localStorage.setItem('unlock_' + qd.postId, qd.token);
+                    clearPendingOrder();
+                    if (payPollTimer) { clearInterval(payPollTimer); payPollTimer = null; }
+                    activePayOrderId = null;
+                    const statusEl = document.getElementById('pay-status');
+                    if (statusEl) statusEl.innerText = '✅ 支付成功，正在解锁全文...';
+                    if (currentHashPostId() === String(qd.postId) || !document.getElementById('pay-modal').classList.contains('hidden')) {
+                        setTimeout(() => {
+                            closePayModal();
+                            loadPost(qd.postId);
+                        }, 600);
+                    } else if (!silent) {
+                        setTimeout(() => {
+                            closePayModal();
+                            loadPost(qd.postId);
+                        }, 600);
+                    }
+                    return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+
+        function beginPayPolling(orderId) {
+            activePayOrderId = orderId;
+            payPollDeadline = Date.now() + 10 * 60 * 1000; // 最长轮询 10 分钟
+            if (payPollTimer) clearInterval(payPollTimer);
+            payPollTimer = setInterval(() => {
+                if (!activePayOrderId) return;
+                if (Date.now() > payPollDeadline) {
+                    clearInterval(payPollTimer);
+                    payPollTimer = null;
+                    activePayOrderId = null;
+                    return;
+                }
+                checkPayStatus(activePayOrderId);
+            }, 2500);
+            checkPayStatus(orderId);
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && activePayOrderId) checkPayStatus(activePayOrderId);
+        });
+
+        // 从同页跳转的支付页（易支付兜底 / HashPay / Stripe）返回后，自动查询订单状态并解锁
+        async function resumePendingPayment() {
+            const pending = readPendingOrder();
+            if (!pending) return;
+            if (Date.now() - (pending.ts || 0) > 24 * 3600 * 1000) { clearPendingOrder(); return; }
+            const paid = await checkPayStatus(pending.orderId, true);
+            if (!paid) beginPayPolling(pending.orderId);
+        }
+
+        function resetPayModalCard() {
+            const card = document.getElementById('pay-modal-card');
+            const qrContainer = document.getElementById('pay-qrcode-container');
+            const fallback = document.getElementById('pay-fallback');
+            if (card) card.className = 'bg-white dark:bg-zinc-800 p-6 rounded-2xl w-full max-w-xs shadow-xl space-y-4 text-center';
+            if (qrContainer) {
+                qrContainer.className = 'w-44 h-44 mx-auto bg-zinc-50 dark:bg-zinc-900 rounded-xl flex items-center justify-center border border-zinc-100 dark:border-zinc-700 overflow-hidden';
+                qrContainer.innerHTML = '';
+            }
+            if (fallback) fallback.innerHTML = '';
+        }
 
         // 支付渠道 -> 下单接口的映射；每个渠道各自独立的 functions/api/ 文件
         const PAY_ENDPOINTS = {
@@ -773,8 +875,8 @@
             stripe: './api/pay-stripe',
         };
 
-        // 通用下单函数：根据渠道调用对应接口，展示二维码（如支付宝）或跳转链接（如易支付/HashPay/Stripe），
-        // 随后统一通过 /api/pay-query 轮询订单状态（该接口按订单号查库，与具体渠道无关）
+        // 通用下单函数：支付宝当面付在当前页面弹二维码；易支付在当前页面内嵌支付页；
+        // HashPay / Stripe 在当前标签页跳转支付页并在返回后自动解锁。所有渠道都不再打开新标签页。
         async function startPay(channel, postId, payType) {
             const endpoint = PAY_ENDPOINTS[channel] || PAY_ENDPOINTS.alipay;
             try {
@@ -788,37 +890,46 @@
                 if (!res.ok) { alert('下单失败：' + (await res.text())); return; }
                 const data = await res.json();
 
-                document.getElementById('pay-amount').innerText = (data.amount / 100).toFixed(2);
+                savePendingOrder(data.orderId, postId);
+                resetPayModalCard();
+
+                const statusEl = document.getElementById('pay-status');
                 const qrContainer = document.getElementById('pay-qrcode-container');
-                qrContainer.innerHTML = '';
+                const card = document.getElementById('pay-modal-card');
+                const fallback = document.getElementById('pay-fallback');
+                document.getElementById('pay-amount').innerText = (data.amount / 100).toFixed(2);
 
                 if (data.qrCode) {
                     new QRCode(qrContainer, { text: data.qrCode, width: 170, height: 170 });
-                    document.getElementById('pay-status').innerText = '请使用支付宝扫码完成支付，支付后将自动解锁...';
+                    statusEl.innerText = '请使用支付宝扫码完成支付，支付后将自动解锁...';
+                    document.getElementById('pay-modal').classList.remove('hidden');
+                    beginPayPolling(data.orderId);
                 } else if (data.redirectUrl) {
-                    qrContainer.innerHTML = `<a href="${data.redirectUrl}" target="_blank" class="text-amber-600 underline text-xs px-2 text-center">点此在新窗口打开支付页面 ↗</a>`;
-                    window.open(data.redirectUrl, '_blank');
-                    document.getElementById('pay-status').innerText = '已在新窗口打开支付页面，完成支付后请稍候，页面将自动解锁...';
-                }
-
-                document.getElementById('pay-modal').classList.remove('hidden');
-
-                if (payPollTimer) clearInterval(payPollTimer);
-                payPollTimer = setInterval(async () => {
-                    try {
-                        const q = await fetch(`./api/pay-query?orderId=${data.orderId}&_t=` + Date.now());
-                        const qd = await q.json();
-                        if (qd.paid) {
-                            clearInterval(payPollTimer);
-                            localStorage.setItem('unlock_' + qd.postId, qd.token);
-                            document.getElementById('pay-status').innerText = '✅ 支付成功，正在解锁全文...';
-                            setTimeout(() => {
-                                closePayModal();
-                                loadPost(qd.postId);
-                            }, 800);
+                    if (channel === 'epay') {
+                        // 在当前文章页面的弹窗内嵌支付页，不打开新标签页
+                        card.className = 'bg-white dark:bg-zinc-800 p-6 rounded-2xl w-full max-w-2xl shadow-xl space-y-4 text-center';
+                        qrContainer.className = 'w-full h-[520px] bg-zinc-50 dark:bg-zinc-900 rounded-xl border border-zinc-100 dark:border-zinc-700 overflow-hidden';
+                        const iframe = document.createElement('iframe');
+                        iframe.src = data.redirectUrl;
+                        iframe.className = 'w-full h-full';
+                        iframe.setAttribute('frameborder', '0');
+                        iframe.setAttribute('allowfullscreen', 'true');
+                        qrContainer.appendChild(iframe);
+                        if (fallback) {
+                            const a = document.createElement('a');
+                            a.href = data.redirectUrl;
+                            a.className = 'text-amber-600 underline';
+                            a.textContent = '支付页面无法显示？点此在当前页面跳转支付';
+                            fallback.appendChild(a);
                         }
-                    } catch (e) {}
-                }, 2500);
+                        statusEl.innerText = '请在上方完成支付，支付成功后会自动解锁文章内容...';
+                        document.getElementById('pay-modal').classList.remove('hidden');
+                        beginPayPolling(data.orderId);
+                    } else {
+                        // HashPay / Stripe：当前标签页直接跳转，支付完成后返回本文自动解锁
+                        window.location.href = data.redirectUrl;
+                    }
+                }
             } catch (e) {
                 alert('下单失败: ' + e.message);
             }
@@ -826,7 +937,9 @@
 
         function closePayModal() {
             document.getElementById('pay-modal').classList.add('hidden');
-            if (payPollTimer) clearInterval(payPollTimer);
+            resetPayModalCard();
+            if (payPollTimer) { clearInterval(payPollTimer); payPollTimer = null; }
+            activePayOrderId = null;
         }
 
         function restoreUnlock(postId) {

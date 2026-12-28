@@ -47,8 +47,8 @@ export async function onRequestPost(context) {
       amount: post.price_cents,
       subject: post.title,
       currency: "cny",
-      successUrl: `${base}/#/post/${postId}?stripe=success`,
-      cancelUrl: `${base}/#/post/${postId}?stripe=cancel`,
+      successUrl: `${base}/#/post/${postId}`,
+      cancelUrl: `${base}/#/post/${postId}`,
     });
 
     return new Response(JSON.stringify({ orderId: id, redirectUrl: result.redirect, amount: post.price_cents }), {

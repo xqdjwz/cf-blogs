@@ -76,11 +76,11 @@
                     <button id="menu-btn-orders" onclick="switchTab('panel-orders')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 border border-transparent">
                         <span>🧾</span> <span class="tracking-wider">订单管理</span>
                     </button>
-                    <button id="menu-btn-config" onclick="switchTab('panel-config')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 border border-transparent">
-                        <span>⚙️</span> <span class="tracking-wider">站点全局配置</span>
-                    </button>
                     <button id="menu-btn-backup" onclick="switchTab('panel-backup')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 border border-transparent">
                         <span>💾</span> <span class="tracking-wider">数据备份</span>
+                    </button>
+                    <button id="menu-btn-config" onclick="switchTab('panel-config')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 border border-transparent">
+                        <span>⚙️</span> <span class="tracking-wider">站点全局配置</span>
                     </button>
                 </nav>
             </div>
@@ -403,6 +403,10 @@
                                     启用支付宝当面付
                                 </label>
                                 <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">前台支付按钮显示名称（支付宝当面付）</label>
+                                    <input type="text" id="config-pay-name-alipay" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="支付宝扫码支付">
+                                </div>
+                                <div class="space-y-1.5">
                                     <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">支付宝 APPID</label>
                                     <input type="text" id="config-alipay-appid" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="2021xxxxxxxxxxxx">
                                 </div>
@@ -429,6 +433,26 @@
                                     <input type="checkbox" id="config-epay-enabled" class="rounded border-zinc-300">
                                     启用易支付
                                 </label>
+                                <div class="flex flex-wrap gap-5">
+                                    <label class="flex items-center gap-2 text-xs font-semibold text-zinc-600">
+                                        <input type="checkbox" id="config-epay-alipay-enabled" class="rounded border-zinc-300">
+                                        开启易支付-支付宝
+                                    </label>
+                                    <label class="flex items-center gap-2 text-xs font-semibold text-zinc-600">
+                                        <input type="checkbox" id="config-epay-wxpay-enabled" class="rounded border-zinc-300">
+                                        开启易支付-微信支付
+                                    </label>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div class="space-y-1.5">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">前台支付按钮显示名称（易支付-支付宝）</label>
+                                        <input type="text" id="config-pay-name-epay-alipay" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="支付宝支付（易支付）">
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">前台支付按钮显示名称（易支付-微信支付）</label>
+                                        <input type="text" id="config-pay-name-epay-wxpay" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="微信支付（易支付）">
+                                    </div>
+                                </div>
                                 <div class="space-y-1.5">
                                     <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">接口地址（Api Url）</label>
                                     <input type="text" id="config-epay-api-url" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="https://your-epay-domain.com">
@@ -444,7 +468,7 @@
                                     </div>
                                 </div>
                                 <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-100 text-[11px] text-zinc-400 leading-relaxed">
-                                    <span class="font-bold text-zinc-500">💡 签名算法：</span>MD5(按 key 升序排列的参数拼接 + 商户密钥)，与绝大多数易支付/码支付系统（V1 页面跳转方式）兼容。下单后会在新窗口打开 <code class="bg-white px-1 rounded">{接口地址}/submit.php</code>，异步通知地址固定为 <code class="bg-white px-1 rounded">/api/pay-epay-notify</code>。
+                                    <span class="font-bold text-zinc-500">💡 签名算法：</span>MD5(按 key 升序排列的参数拼接 + 商户密钥)，与绝大多数易支付/码支付系统（V1 页面跳转方式）兼容。下单后会在当前文章页面内嵌打开 <code class="bg-white px-1 rounded">{接口地址}/submit.php</code>（支付完成自动解锁，不再跳转新标签页），异步通知地址固定为 <code class="bg-white px-1 rounded">/api/pay-epay-notify</code>。
                                 </div>
                             </div>
 
@@ -454,6 +478,10 @@
                                     <input type="checkbox" id="config-hashpay-enabled" class="rounded border-zinc-300">
                                     启用 HashPay
                                 </label>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">前台支付按钮显示名称（HashPay）</label>
+                                    <input type="text" id="config-pay-name-hashpay" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="加密货币支付">
+                                </div>
                                 <div class="space-y-1.5">
                                     <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">接口地址（Api Url）</label>
                                     <input type="text" id="config-hashpay-api-url" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="https://your-hashpay-domain.com">
@@ -479,6 +507,10 @@
                                     <input type="checkbox" id="config-stripe-enabled" class="rounded border-zinc-300">
                                     启用 Stripe
                                 </label>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">前台支付按钮显示名称（Stripe）</label>
+                                    <input type="text" id="config-pay-name-stripe" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="Stripe 国际卡支付">
+                                </div>
                                 <div class="space-y-1.5">
                                     <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">Secret Key</label>
                                     <input type="text" id="config-stripe-secret-key" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="sk_live_... / sk_test_...">
@@ -582,6 +614,15 @@
                                 </button>
                                 <button onclick="refreshBackupInfo()" class="border border-zinc-200 hover:bg-zinc-50 text-zinc-600 px-5 py-2.5 rounded-lg text-xs font-semibold transition-all">
                                     🔄 刷新统计
+                                </button>
+                            </div>
+
+                            <div class="pt-5 border-t border-zinc-100 space-y-3">
+                                <h3 class="text-sm font-bold text-zinc-900">♻️ 上传备份恢复数据</h3>
+                                <p class="text-[11px] text-zinc-400 leading-relaxed">选择之前下载的 JSON 备份文件，恢复站点配置、文章（含正文）与订单。已有记录会按 ID / 键名覆盖更新，不会删除备份中不存在的记录；后台密码不会被覆盖。</p>
+                                <input type="file" id="backup-restore-file" accept=".json,application/json" class="block w-full text-xs text-zinc-500 file:mr-3 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-zinc-100 file:text-zinc-700 file:text-xs file:font-semibold hover:file:bg-zinc-200">
+                                <button onclick="restoreBackup()" id="backup-restore-btn" class="bg-amber-500 hover:bg-amber-600 text-white px-5 py-2.5 rounded-lg text-xs font-semibold transition-all shadow-sm">
+                                    上传备份并恢复数据
                                 </button>
                             </div>
                         </div>
@@ -808,19 +849,27 @@
                 document.getElementById('config-alipay-public-key').value = data.alipay_public_key || '';
                 document.getElementById('config-alipay-gateway').value = data.alipay_gateway || 'https://openapi.alipay.com/gateway.do';
 
+                document.getElementById('config-pay-name-alipay').value = data.pay_name_alipay || '支付宝扫码支付';
+
                 document.getElementById('config-epay-enabled').checked = data.epay_enabled === '1';
+                document.getElementById('config-epay-alipay-enabled').checked = data.epay_alipay_enabled !== '0';
+                document.getElementById('config-epay-wxpay-enabled').checked = data.epay_wxpay_enabled !== '0';
                 document.getElementById('config-epay-api-url').value = data.epay_api_url || '';
                 document.getElementById('config-epay-pid').value = data.epay_pid || '';
                 document.getElementById('config-epay-key').value = data.epay_key || '';
+                document.getElementById('config-pay-name-epay-alipay').value = data.pay_name_epay_alipay || '支付宝支付（易支付）';
+                document.getElementById('config-pay-name-epay-wxpay').value = data.pay_name_epay_wxpay || '微信支付（易支付）';
 
                 document.getElementById('config-hashpay-enabled').checked = data.hashpay_enabled === '1';
                 document.getElementById('config-hashpay-api-url').value = data.hashpay_api_url || '';
                 document.getElementById('config-hashpay-merchant-id').value = data.hashpay_merchant_id || '';
                 document.getElementById('config-hashpay-api-key').value = data.hashpay_api_key || '';
+                document.getElementById('config-pay-name-hashpay').value = data.pay_name_hashpay || '加密货币支付';
 
                 document.getElementById('config-stripe-enabled').checked = data.stripe_enabled === '1';
                 document.getElementById('config-stripe-secret-key').value = data.stripe_secret_key || '';
                 document.getElementById('config-stripe-webhook-secret').value = data.stripe_webhook_secret || '';
+                document.getElementById('config-pay-name-stripe').value = data.pay_name_stripe || 'Stripe 国际卡支付';
 
                 document.getElementById('config-copyright').value = data.site_copyright || '© 2026 blogs.xqdj.qzz.io';
 
@@ -955,19 +1004,27 @@
             const alipay_public_key = safeGetValue('config-alipay-public-key').trim();
             const alipay_gateway = safeGetValue('config-alipay-gateway').trim() || 'https://openapi.alipay.com/gateway.do';
 
+            const pay_name_alipay = safeGetValue('config-pay-name-alipay').trim();
+
             const epay_enabled = document.getElementById('config-epay-enabled').checked;
+            const epay_alipay_enabled = document.getElementById('config-epay-alipay-enabled').checked;
+            const epay_wxpay_enabled = document.getElementById('config-epay-wxpay-enabled').checked;
             const epay_api_url = safeGetValue('config-epay-api-url').trim();
             const epay_pid = safeGetValue('config-epay-pid').trim();
             const epay_key = safeGetValue('config-epay-key').trim();
+            const pay_name_epay_alipay = safeGetValue('config-pay-name-epay-alipay').trim();
+            const pay_name_epay_wxpay = safeGetValue('config-pay-name-epay-wxpay').trim();
 
             const hashpay_enabled = document.getElementById('config-hashpay-enabled').checked;
             const hashpay_api_url = safeGetValue('config-hashpay-api-url').trim();
             const hashpay_merchant_id = safeGetValue('config-hashpay-merchant-id').trim();
             const hashpay_api_key = safeGetValue('config-hashpay-api-key').trim();
+            const pay_name_hashpay = safeGetValue('config-pay-name-hashpay').trim();
 
             const stripe_enabled = document.getElementById('config-stripe-enabled').checked;
             const stripe_secret_key = safeGetValue('config-stripe-secret-key').trim();
             const stripe_webhook_secret = safeGetValue('config-stripe-webhook-secret').trim();
+            const pay_name_stripe = safeGetValue('config-pay-name-stripe').trim();
 
             const watermark_enabled = document.getElementById('config-watermark-enabled').checked;
             const watermark_text = safeGetValue('config-watermark-text').trim();
@@ -1014,17 +1071,24 @@
                         alipay_private_key,
                         alipay_public_key,
                         alipay_gateway,
+                        pay_name_alipay,
                         epay_enabled,
+                        epay_alipay_enabled,
+                        epay_wxpay_enabled,
                         epay_api_url,
                         epay_pid,
                         epay_key,
+                        pay_name_epay_alipay,
+                        pay_name_epay_wxpay,
                         hashpay_enabled,
                         hashpay_api_url,
                         hashpay_merchant_id,
                         hashpay_api_key,
+                        pay_name_hashpay,
                         stripe_enabled,
                         stripe_secret_key,
                         stripe_webhook_secret,
+                        pay_name_stripe,
                         watermark_enabled,
                         watermark_text,
                         watermark_position,
@@ -1608,6 +1672,57 @@
                 alert('备份失败：' + (e && e.message ? e.message : e));
             } finally {
                 if (btn) { btn.disabled = false; btn.innerText = '💾 下载完整备份（JSON）'; }
+            }
+        }
+
+        async function restoreBackup() {
+            const input = document.getElementById('backup-restore-file');
+            const btn = document.getElementById('backup-restore-btn');
+            if (!input || !input.files || input.files.length === 0) {
+                alert('请先选择备份 JSON 文件');
+                return;
+            }
+            const file = input.files[0];
+            let payload;
+            try {
+                payload = JSON.parse(await file.text());
+            } catch (e) {
+                alert('备份文件解析失败：' + e.message);
+                return;
+            }
+            if (!payload || typeof payload !== 'object') {
+                alert('备份文件格式不正确');
+                return;
+            }
+            const postCount = Array.isArray(payload.posts) ? payload.posts.length : 0;
+            const orderCount = Array.isArray(payload.orders) ? payload.orders.length : 0;
+            const cfgCount = payload.config && typeof payload.config === 'object' ? Object.keys(payload.config).length : 0;
+            if (postCount === 0 && orderCount === 0 && cfgCount === 0) {
+                alert('备份文件为空或格式不正确');
+                return;
+            }
+            if (!confirm(`确认恢复该备份？\n配置 ${cfgCount} 项、文章 ${postCount} 篇、订单 ${orderCount} 条。\n已有同 ID / 同键名的数据会被覆盖，后台密码不会被覆盖。`)) return;
+
+            try {
+                if (btn) { btn.disabled = true; btn.innerText = '正在恢复...'; }
+                const res = await adminFetch('./api/backup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error(await res.text());
+                const data = await res.json();
+                const r = data.restored || {};
+                alert(`恢复完成：配置 ${r.config || 0} 项、文章 ${r.posts || 0} 篇、订单 ${r.orders || 0} 条`);
+                input.value = '';
+                await loadSiteConfig();
+                await refreshAdminTable();
+                refreshBackupInfo();
+                loadDashboard();
+            } catch (e) {
+                alert('恢复失败：' + (e && e.message ? e.message : e));
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = '上传备份并恢复数据'; }
             }
         }
 

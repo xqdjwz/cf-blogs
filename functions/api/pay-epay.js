@@ -22,13 +22,19 @@ export async function onRequestPost(context) {
     if (!post.price_cents || post.price_cents <= 0) return new Response("该文章无需付费", { status: 400 });
 
     const cfgRows = await env.DB.prepare(
-      "SELECT key, value FROM config WHERE key IN ('epay_enabled','epay_api_url','epay_pid','epay_key')"
+      "SELECT key, value FROM config WHERE key IN ('epay_enabled','epay_api_url','epay_pid','epay_key','epay_alipay_enabled','epay_wxpay_enabled')"
     ).all();
     const cfg = {};
     cfgRows.results.forEach(r => { cfg[r.key] = r.value; });
 
     if (cfg.epay_enabled !== "1" || !cfg.epay_api_url || !cfg.epay_pid || !cfg.epay_key) {
       return new Response("站点尚未配置易支付参数", { status: 500 });
+    }
+    if (type === "alipay" && cfg.epay_alipay_enabled === "0") {
+      return new Response("站点未开启易支付-支付宝支付", { status: 400 });
+    }
+    if (type === "wxpay" && cfg.epay_wxpay_enabled === "0") {
+      return new Response("站点未开启易支付-微信支付", { status: 400 });
     }
 
     await env.DB.prepare(

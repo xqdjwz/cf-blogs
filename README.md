@@ -471,3 +471,18 @@ Cloudflare Pages Functions 运行在 edge runtime（V8 isolate），**没有 `no
 2. **订单管理增强**：`orders` 表新增 `ip`、`pay_type` 字段（`functions/api/_db.js` 会自动补齐，无需手动迁移）。下单接口会记录客户端 IP（`CF-Connecting-IP`）；订单列表新增「订单号」「IP 地址」列，并支持按订单号 / 交易号 / IP / 文章 ID 搜索。新增 `POST /api/orders` 的 `cleanup` 动作与后台「🧹 一键清理未支付」「清空全部」按钮。
 3. **易支付选择支付宝 / 微信**：`POST /api/pay-epay` 支持 `payType: "alipay" | "wxpay"`，订单记录 `pay_type`；前台付费墙把易支付拆成「支付宝支付（易支付）」「微信支付（易支付）」两个按钮，后台订单列表显示为「易支付·支付宝 / 易支付·微信」。
 4. **数据备份**：后台新增「💾 数据备份」菜单，点击「下载完整备份（JSON）」会通过 `GET /api/backup` 导出站点配置、全部文章（含正文 `content_md`）与订单记录；R2 中的图片文件不包含在 JSON 内，需在 Cloudflare 控制台另行备份。备份文件含支付密钥与后台密码，请勿公开分享。
+
+
+
+---
+
+## 🧩 第七轮更新：备份恢复 / 支付名称与易支付子开关 / 同页支付解锁 / 后台菜单调整
+
+1. **站点全局配置菜单移到底部**：后台左侧菜单顺序调整为 仪表盘统计 → 文章列表管理 → 撰写新教程 → 支付设置 → 订单管理 → 数据备份 → 站点全局配置。
+2. **上传备份恢复数据**：`POST /api/backup`（管理员鉴权）接收下载的 JSON 备份，按 ID/键名覆盖恢复 `config`、`posts`（含正文 `content_md`）与 `orders`；不会覆盖后台密码 `admin_password`，也不会删除备份中不存在的记录。后台「💾 数据备份」页面新增文件选择与「上传备份并恢复数据」按钮。
+3. **易支付分别开启支付宝 / 微信**：新增配置 `epay_alipay_enabled`、`epay_wxpay_enabled`（默认均为开启），后台「支付设置 → 易支付」新增两个独立开关；`/api/pay-channels` 只返回已开启的支付方式，`/api/pay-epay` 会拒绝未开启的支付方式。
+4. **自定义前台支付名称**：新增配置 `pay_name_alipay`、`pay_name_epay_alipay`、`pay_name_epay_wxpay`、`pay_name_hashpay`、`pay_name_stripe`，在后台各支付平台设置处可单独修改前台付费墙按钮显示的文字，`/api/pay-channels` 返回自定义名称。
+5. **支付不再跳转新标签页，当前文章页完成解锁**：
+   - 易支付：在当前文章页面的弹窗内嵌支付页（iframe），同时提供「点此在当前页面跳转支付」同页兜底链接；支付成功后轮询 `/api/pay-query` 自动关闭弹窗并解锁全文。
+   - HashPay / Stripe：当前标签页直接跳转支付页（不再 `window.open` 新标签页），订单号存入 `localStorage.pending_order`，返回文章页后自动查询订单状态并解锁；Stripe 的 `successUrl/cancelUrl` 去掉了会破坏 hash 路由的查询参数。
+   - 轮询增加了页面重新可见（`visibilitychange`）时的立即查询与 10 分钟超时保护。

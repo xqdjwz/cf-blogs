@@ -6,7 +6,8 @@ import { ensureSchema } from "./_db.js";
 // （该接口只返回已启用且配置完整的渠道 id + label，不会连带暴露密钥）。
 const ADMIN_ONLY_KEYS = [
   'alipay_app_id', 'alipay_private_key', 'alipay_public_key', 'alipay_gateway', 'alipay_enabled',
-  'epay_enabled', 'epay_api_url', 'epay_pid', 'epay_key',
+  'epay_enabled', 'epay_api_url', 'epay_pid', 'epay_key', 'epay_alipay_enabled', 'epay_wxpay_enabled',
+  'pay_name_alipay', 'pay_name_epay_alipay', 'pay_name_epay_wxpay', 'pay_name_hashpay', 'pay_name_stripe',
   'hashpay_enabled', 'hashpay_api_url', 'hashpay_merchant_id', 'hashpay_api_key', 'hashpay_currency',
   'stripe_enabled', 'stripe_secret_key', 'stripe_webhook_secret',
   'watermark_enabled', 'watermark_text', 'watermark_position', 'watermark_font_size', 'watermark_opacity',
@@ -72,7 +73,8 @@ export async function onRequest(context) {
 
         alipay_enabled, alipay_app_id, alipay_private_key, alipay_public_key, alipay_gateway,
 
-        epay_enabled, epay_api_url, epay_pid, epay_key,
+        epay_enabled, epay_api_url, epay_pid, epay_key, epay_alipay_enabled, epay_wxpay_enabled,
+        pay_name_alipay, pay_name_epay_alipay, pay_name_epay_wxpay, pay_name_hashpay, pay_name_stripe,
 
         hashpay_enabled, hashpay_api_url, hashpay_merchant_id, hashpay_api_key, hashpay_currency,
 
@@ -105,6 +107,13 @@ export async function onRequest(context) {
         stmt.bind("epay_api_url", epay_api_url ? String(epay_api_url).trim() : ""),
         stmt.bind("epay_pid", epay_pid ? String(epay_pid).trim() : ""),
         stmt.bind("epay_key", epay_key ? String(epay_key).trim() : ""),
+        stmt.bind("epay_alipay_enabled", epay_alipay_enabled === undefined ? "1" : (epay_alipay_enabled ? "1" : "0")),
+        stmt.bind("epay_wxpay_enabled", epay_wxpay_enabled === undefined ? "1" : (epay_wxpay_enabled ? "1" : "0")),
+        stmt.bind("pay_name_alipay", pay_name_alipay && String(pay_name_alipay).trim() ? String(pay_name_alipay).trim() : "支付宝扫码支付"),
+        stmt.bind("pay_name_epay_alipay", pay_name_epay_alipay && String(pay_name_epay_alipay).trim() ? String(pay_name_epay_alipay).trim() : "支付宝支付（易支付）"),
+        stmt.bind("pay_name_epay_wxpay", pay_name_epay_wxpay && String(pay_name_epay_wxpay).trim() ? String(pay_name_epay_wxpay).trim() : "微信支付（易支付）"),
+        stmt.bind("pay_name_hashpay", pay_name_hashpay && String(pay_name_hashpay).trim() ? String(pay_name_hashpay).trim() : "加密货币支付"),
+        stmt.bind("pay_name_stripe", pay_name_stripe && String(pay_name_stripe).trim() ? String(pay_name_stripe).trim() : "Stripe 国际卡支付"),
 
         stmt.bind("hashpay_enabled", hashpay_enabled ? "1" : "0"),
         stmt.bind("hashpay_api_url", hashpay_api_url ? String(hashpay_api_url).trim() : ""),
