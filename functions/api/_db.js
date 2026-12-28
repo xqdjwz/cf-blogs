@@ -19,6 +19,40 @@ const ORDER_EXTRA_COLUMNS = [
 
 let schemaPromise = null;
 
+// 订单有效期：5 分钟未支付自动过期
+export const PAY_EXPIRE_MS = 5 * 60 * 1000;
+
+// 把超过 5 分钟仍未支付的 pending 订单标记为 expired
+export async function expireStaleOrders(env) {
+  if (!env || !env.DB) return;
+  try {
+    await env.DB.prepare(
+      "UPDATE orders SET status='expired' WHERE status='pending' AND created_at < ?"
+    ).bind(Date.now() - PAY_EXPIRE_MS).run();
+  } catch (e) {}
+}
+
+// 同一 IP 下单限制：已有未过期待支付订单时禁止重复下单；10 分钟内最多 5 笔订单
+export async function enforceOrderLimit(env, ip) {
+  if (!ip || !env || !env.DB) return null;
+  try {
+    const pending = await env.DB.prepare(
+      "SELECT id, created_at FROM orders WHERE ip = ? AND status = 'pending' AND created_at >= ? ORDER BY created_at DESC LIMIT 1"
+    ).bind(ip, Date.now() - PAY_EXPIRE_MS).first();
+    if (pending) {
+      const left = Math.max(0, Math.ceil((Number(pending.created_at || 0) + PAY_EXPIRE_MS - Date.now()) / 1000));
+      return `您有未完成的支付订单，请先完成支付，或等待订单过期（剩余约 ${left} 秒）后再下单`;
+    }
+    const row = await env.DB.prepare(
+      "SELECT COUNT(*) as count FROM orders WHERE ip = ? AND created_at >= ?"
+    ).bind(ip, Date.now() - 10 * 60 * 1000).first();
+    if (row && Number(row.count) >= 5) {
+      return "下单过于频繁，请稍后再试";
+    }
+  } catch (e) {}
+  return null;
+}
+
 export function getClientIP(request) {
   if (!request) return "";
   const cf = request.headers.get("cf-connecting-ip");

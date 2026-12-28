@@ -43,7 +43,10 @@
                     <span id="nav-site-title" class="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-100">blogs.xqdj.qzz.io</span>
                 </a>
                 
-                <div id="series-navbar-container" class="flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider"></div>
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="text-[10px] font-bold tracking-wider text-zinc-400 dark:text-zinc-500 border border-zinc-200 dark:border-zinc-700 rounded px-1.5 py-0.5 shrink-0">系列</span>
+                    <div id="series-navbar-container" class="flex flex-wrap gap-x-2 gap-y-2 text-xs font-bold text-zinc-500 dark:text-zinc-400 tracking-wider"></div>
+                </div>
             </div>
             
             <div class="flex items-center space-x-6 shrink-0">
@@ -68,7 +71,10 @@
                         <p id="site-subtitle-display" class="text-zinc-500 dark:text-zinc-400 text-xs mt-1.5 leading-relaxed"></p>
                     </div>
 
-                    <div id="category-filter-container" class="flex flex-wrap gap-2"></div>
+                    <div class="flex items-start gap-3">
+                        <span class="text-[10px] font-bold tracking-wider text-zinc-400 dark:text-zinc-500 border border-zinc-200 dark:border-zinc-700 rounded px-1.5 py-0.5 shrink-0 mt-2">子分类</span>
+                        <div id="category-filter-container" class="flex flex-wrap gap-2"></div>
+                    </div>
 
                     <div id="posts-list-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6"></div>
                 </div>
@@ -121,8 +127,24 @@
             <p class="text-xs text-zinc-400 dark:text-zinc-500">金额：<span id="pay-amount" class="text-amber-600 font-bold"></span> 元</p>
             <div id="pay-qrcode-container" class="w-44 h-44 mx-auto bg-zinc-50 dark:bg-zinc-900 rounded-xl flex items-center justify-center border border-zinc-100 dark:border-zinc-700 overflow-hidden"></div>
             <div id="pay-fallback" class="text-[11px] text-zinc-400 dark:text-zinc-500"></div>
+            <p id="pay-countdown" class="hidden text-xs font-bold text-amber-600"></p>
             <p id="pay-status" class="text-xs text-zinc-400 dark:text-zinc-500">请完成支付，支付后将自动解锁...</p>
             <button onclick="closePayModal()" class="text-xs text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 underline">取消支付</button>
+        </div>
+    </div>
+
+    <!-- 首页弹窗通知 -->
+    <div id="notice-modal" onclick="if(event.target===this) closeSiteNotice()" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-[60] px-4 py-6 overflow-y-auto">
+        <div class="bg-white dark:bg-zinc-800 p-6 rounded-2xl w-full max-w-md shadow-xl space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <h3 id="notice-title" class="text-base font-bold text-zinc-900 dark:text-zinc-100"></h3>
+                <button onclick="closeSiteNotice()" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 text-xl leading-none shrink-0">×</button>
+            </div>
+            <div id="notice-content" class="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed whitespace-pre-line max-h-80 overflow-y-auto"></div>
+            <div class="flex items-center justify-between gap-3 pt-2">
+                <a id="notice-link" href="#" target="_blank" rel="noopener" class="hidden text-xs font-semibold text-amber-600 hover:underline">查看详情 →</a>
+                <button onclick="closeSiteNotice()" class="ml-auto bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-600 dark:hover:bg-amber-500 text-white px-5 py-2 rounded-lg text-xs font-semibold transition-all">我知道了</button>
+            </div>
         </div>
     </div>
 
@@ -282,6 +304,13 @@
                 const footerCopyrightEl = document.getElementById('footer-copyright');
                 if (footerCopyrightEl) footerCopyrightEl.innerText = data.site_copyright || '© 2026 blogs.xqdj.qzz.io';
 
+                siteNoticeData = {
+                    enabled: data.site_notice_enabled === '1',
+                    title: data.site_notice_title || '站点通知',
+                    content: data.site_notice_content || '',
+                    link: data.site_notice_link || '',
+                };
+
                 renderCustomNavbarLinks(rawNavLinks);
                 renderCategoryFilters();
 
@@ -318,7 +347,7 @@
                 finalSeriesList.forEach(series => {
                     const isSelected = currentFilterSeries === series;
                     navContainer.innerHTML += `
-                        <a href="#/series/${encodeURIComponent(series)}" class="hover:text-amber-500 transition-colors ${isSelected ? 'text-amber-500 font-bold border-b-2 border-amber-500 pb-1' : ''}">${escapeHtml(series)}</a>
+                        <a href="#/series/${encodeURIComponent(series)}" class="px-2 py-1 rounded-md transition-colors ${isSelected ? 'bg-amber-500 text-white' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-amber-500'}">${escapeHtml(series)}</a>
                     `;
                 });
             } catch (e) {
@@ -385,6 +414,7 @@
             
             await fetchPostsAndRender(1);
             await fetchPopularPosts();
+            maybeShowSiteNotice();
         }
 
         async function showSeriesView(seriesName) {
@@ -768,15 +798,21 @@
         }
 
         let payPollTimer = null;
+        let payCountdownTimer = null;
+        let payExpiresAt = 0;
         let activePayOrderId = null;
         let payPollDeadline = 0;
         let currentPostId = null;
 
         const PENDING_ORDER_KEY = 'pending_order';
+        const PAY_EXPIRE_MS = 5 * 60 * 1000;
 
-        function savePendingOrder(orderId, postId) {
+        function savePendingOrder(orderId, postId, expiresAt) {
             try {
-                localStorage.setItem(PENDING_ORDER_KEY, JSON.stringify({ orderId, postId, ts: Date.now() }));
+                localStorage.setItem(PENDING_ORDER_KEY, JSON.stringify({
+                    orderId, postId, ts: Date.now(),
+                    expiresAt: Number(expiresAt) || (Date.now() + PAY_EXPIRE_MS),
+                }));
             } catch (e) {}
         }
         function clearPendingOrder() {
@@ -796,7 +832,55 @@
             return decodeURIComponent(hash.replace('#/post/', ''));
         }
 
-        // 查询订单是否已支付；已支付则保存解锁凭证并刷新文章正文
+        function stopPayCountdown() {
+            if (payCountdownTimer) { clearInterval(payCountdownTimer); payCountdownTimer = null; }
+        }
+
+        function updatePayCountdown() {
+            const el = document.getElementById('pay-countdown');
+            if (!el) return;
+            const left = Math.max(0, payExpiresAt - Date.now());
+            const totalSec = Math.ceil(left / 1000);
+            const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+            const s = String(totalSec % 60).padStart(2, '0');
+            el.classList.remove('hidden');
+            el.innerText = left > 0 ? `⏳ 支付剩余时间：${m}:${s}（超过 5 分钟订单自动失效）` : '⏰ 订单已超时失效';
+            if (left <= 0) {
+                stopPayCountdown();
+                onPayExpired();
+            }
+        }
+
+        function startPayCountdown(expiresAt) {
+            stopPayCountdown();
+            payExpiresAt = Number(expiresAt) || (Date.now() + PAY_EXPIRE_MS);
+            updatePayCountdown();
+            if (payExpiresAt > Date.now()) {
+                payCountdownTimer = setInterval(updatePayCountdown, 1000);
+            }
+        }
+
+        function onPayExpired() {
+            if (payPollTimer) { clearInterval(payPollTimer); payPollTimer = null; }
+            activePayOrderId = null;
+            clearPendingOrder();
+            stopPayCountdown();
+            const statusEl = document.getElementById('pay-status');
+            const qrContainer = document.getElementById('pay-qrcode-container');
+            const fallback = document.getElementById('pay-fallback');
+            const card = document.getElementById('pay-modal-card');
+            if (card) card.className = 'bg-white dark:bg-zinc-800 p-6 rounded-2xl w-full max-w-xs shadow-xl space-y-4 text-center';
+            if (qrContainer) {
+                qrContainer.className = 'w-44 h-24 mx-auto bg-zinc-50 dark:bg-zinc-900 rounded-xl flex items-center justify-center border border-zinc-100 dark:border-zinc-700 overflow-hidden';
+                qrContainer.innerHTML = '<div class="text-xs text-zinc-400">订单已失效</div>';
+            }
+            if (fallback) fallback.innerHTML = '';
+            if (statusEl) statusEl.innerText = '⏰ 订单已超过 5 分钟失效，请关闭后重新下单。';
+            const cd = document.getElementById('pay-countdown');
+            if (cd) { cd.classList.remove('hidden'); cd.innerText = '⏰ 订单已超时失效'; }
+        }
+
+        // 查询订单是否已支付；已支付则保存解锁凭证并刷新文章正文；已过期则停止轮询并提示
         async function checkPayStatus(orderId, silent) {
             try {
                 const q = await fetch(`./api/pay-query?orderId=${encodeURIComponent(orderId)}&_t=` + Date.now());
@@ -806,28 +890,36 @@
                     clearPendingOrder();
                     if (payPollTimer) { clearInterval(payPollTimer); payPollTimer = null; }
                     activePayOrderId = null;
+                    stopPayCountdown();
                     const statusEl = document.getElementById('pay-status');
                     if (statusEl) statusEl.innerText = '✅ 支付成功，正在解锁全文...';
-                    if (currentHashPostId() === String(qd.postId) || !document.getElementById('pay-modal').classList.contains('hidden')) {
-                        setTimeout(() => {
-                            closePayModal();
-                            loadPost(qd.postId);
-                        }, 600);
+                    setTimeout(() => {
+                        closePayModal();
+                        loadPost(qd.postId);
+                    }, 600);
+                    return 'paid';
+                }
+                if (qd && qd.expired) {
+                    clearPendingOrder();
+                    if (payPollTimer) { clearInterval(payPollTimer); payPollTimer = null; }
+                    activePayOrderId = null;
+                    stopPayCountdown();
+                    const modal = document.getElementById('pay-modal');
+                    if (modal && !modal.classList.contains('hidden')) {
+                        onPayExpired();
                     } else if (!silent) {
-                        setTimeout(() => {
-                            closePayModal();
-                            loadPost(qd.postId);
-                        }, 600);
+                        const pid = currentHashPostId();
+                        if (pid) alert('支付订单已超过 5 分钟失效，请重新下单。');
                     }
-                    return true;
+                    return 'expired';
                 }
             } catch (e) {}
-            return false;
+            return 'pending';
         }
 
         function beginPayPolling(orderId) {
             activePayOrderId = orderId;
-            payPollDeadline = Date.now() + 10 * 60 * 1000; // 最长轮询 10 分钟
+            payPollDeadline = (payExpiresAt || (Date.now() + PAY_EXPIRE_MS)) + 5000;
             if (payPollTimer) clearInterval(payPollTimer);
             payPollTimer = setInterval(() => {
                 if (!activePayOrderId) return;
@@ -850,21 +942,30 @@
         async function resumePendingPayment() {
             const pending = readPendingOrder();
             if (!pending) return;
-            if (Date.now() - (pending.ts || 0) > 24 * 3600 * 1000) { clearPendingOrder(); return; }
-            const paid = await checkPayStatus(pending.orderId, true);
-            if (!paid) beginPayPolling(pending.orderId);
+            const expiry = Number(pending.expiresAt) || (Number(pending.ts || 0) + PAY_EXPIRE_MS);
+            if (!expiry || Date.now() > expiry) {
+                clearPendingOrder();
+                if (currentHashPostId() === String(pending.postId)) {
+                    alert('支付订单已超过 5 分钟失效，请重新下单。');
+                }
+                return;
+            }
+            const result = await checkPayStatus(pending.orderId, true);
+            if (result === 'pending') beginPayPolling(pending.orderId);
         }
 
         function resetPayModalCard() {
             const card = document.getElementById('pay-modal-card');
             const qrContainer = document.getElementById('pay-qrcode-container');
             const fallback = document.getElementById('pay-fallback');
+            const cd = document.getElementById('pay-countdown');
             if (card) card.className = 'bg-white dark:bg-zinc-800 p-6 rounded-2xl w-full max-w-xs shadow-xl space-y-4 text-center';
             if (qrContainer) {
                 qrContainer.className = 'w-44 h-44 mx-auto bg-zinc-50 dark:bg-zinc-900 rounded-xl flex items-center justify-center border border-zinc-100 dark:border-zinc-700 overflow-hidden';
                 qrContainer.innerHTML = '';
             }
             if (fallback) fallback.innerHTML = '';
+            if (cd) { cd.classList.add('hidden'); cd.innerText = ''; }
         }
 
         // 支付渠道 -> 下单接口的映射；每个渠道各自独立的 functions/api/ 文件
@@ -890,7 +991,8 @@
                 if (!res.ok) { alert('下单失败：' + (await res.text())); return; }
                 const data = await res.json();
 
-                savePendingOrder(data.orderId, postId);
+                const expiresAt = Number(data.expiresAt) || (Date.now() + PAY_EXPIRE_MS);
+                savePendingOrder(data.orderId, postId, expiresAt);
                 resetPayModalCard();
 
                 const statusEl = document.getElementById('pay-status');
@@ -903,6 +1005,7 @@
                     new QRCode(qrContainer, { text: data.qrCode, width: 170, height: 170 });
                     statusEl.innerText = '请使用支付宝扫码完成支付，支付后将自动解锁...';
                     document.getElementById('pay-modal').classList.remove('hidden');
+                    startPayCountdown(expiresAt);
                     beginPayPolling(data.orderId);
                 } else if (data.redirectUrl) {
                     if (channel === 'epay') {
@@ -924,6 +1027,7 @@
                         }
                         statusEl.innerText = '请在上方完成支付，支付成功后会自动解锁文章内容...';
                         document.getElementById('pay-modal').classList.remove('hidden');
+                        startPayCountdown(expiresAt);
                         beginPayPolling(data.orderId);
                     } else {
                         // HashPay / Stripe：当前标签页直接跳转，支付完成后返回本文自动解锁
@@ -937,9 +1041,44 @@
 
         function closePayModal() {
             document.getElementById('pay-modal').classList.add('hidden');
+            stopPayCountdown();
             resetPayModalCard();
             if (payPollTimer) { clearInterval(payPollTimer); payPollTimer = null; }
             activePayOrderId = null;
+        }
+
+        // ---- 首页弹窗通知 ----
+        let siteNoticeData = null;
+        function noticeSeenKey() {
+            const n = siteNoticeData || {};
+            const raw = (n.title || '') + '|' + (n.content || '') + '|' + (n.link || '');
+            let hash = 0;
+            for (let i = 0; i < raw.length; i++) { hash = ((hash << 5) - hash + raw.charCodeAt(i)) | 0; }
+            return 'site_notice_seen_' + Math.abs(hash);
+        }
+        function maybeShowSiteNotice() {
+            if (!siteNoticeData || !siteNoticeData.enabled) return;
+            if (!siteNoticeData.title && !siteNoticeData.content) return;
+            const hash = window.location.hash || '';
+            if (hash.startsWith('#/post/')) return; // 只在首页弹窗
+            try { if (localStorage.getItem(noticeSeenKey()) === '1') return; } catch (e) {}
+            const modal = document.getElementById('notice-modal');
+            if (!modal) return;
+            document.getElementById('notice-title').innerText = siteNoticeData.title || '站点通知';
+            document.getElementById('notice-content').innerText = siteNoticeData.content || '';
+            const linkEl = document.getElementById('notice-link');
+            if (siteNoticeData.link) {
+                linkEl.href = siteNoticeData.link;
+                linkEl.classList.remove('hidden');
+            } else {
+                linkEl.classList.add('hidden');
+            }
+            modal.classList.remove('hidden');
+        }
+        function closeSiteNotice() {
+            const modal = document.getElementById('notice-modal');
+            if (modal) modal.classList.add('hidden');
+            try { localStorage.setItem(noticeSeenKey(), '1'); } catch (e) {}
         }
 
         function restoreUnlock(postId) {

@@ -329,6 +329,27 @@
                                 <span class="text-[10px] text-zinc-400 block mt-1">显示在前台页脚左侧，留空则使用默认文案。</span>
                             </div>
 
+                            <div class="pt-2 border-t border-zinc-100 space-y-3">
+                                <h3 class="text-sm font-bold text-zinc-900">📢 首页弹窗通知</h3>
+                                <label class="flex items-center gap-2 text-xs font-semibold text-zinc-600">
+                                    <input type="checkbox" id="config-notice-enabled" class="rounded border-zinc-300">
+                                    启用首页弹窗通知
+                                </label>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">通知标题</label>
+                                    <input type="text" id="config-notice-title" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="站点通知">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">通知内容（支持换行）</label>
+                                    <textarea id="config-notice-content" rows="4" class="w-full border border-zinc-200 rounded-xl p-4 text-[16px] md:text-xs focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="请输入通知内容"></textarea>
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">通知跳转链接（可选）</label>
+                                    <input type="text" id="config-notice-link" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="https://example.com">
+                                </div>
+                                <span class="text-[10px] text-zinc-400 block">访客点击“我知道了”后，同一通知内容不再重复弹出；修改内容后会重新弹出。</span>
+                            </div>
+
                             <div class="pt-2 border-t border-zinc-100">
                                 <h3 class="text-sm font-bold text-zinc-900 mb-3 mt-4">🖼️ 图片文字水印</h3>
                                 <div class="bg-amber-50 border border-amber-200 p-3 rounded-lg text-[11px] text-amber-700 leading-relaxed mb-3">
@@ -873,6 +894,11 @@
 
                 document.getElementById('config-copyright').value = data.site_copyright || '© 2026 blogs.xqdj.qzz.io';
 
+                document.getElementById('config-notice-enabled').checked = data.site_notice_enabled === '1';
+                document.getElementById('config-notice-title').value = data.site_notice_title || '站点通知';
+                document.getElementById('config-notice-content').value = data.site_notice_content || '';
+                document.getElementById('config-notice-link').value = data.site_notice_link || '';
+
                 document.getElementById('config-watermark-enabled').checked = data.watermark_enabled === '1';
                 document.getElementById('config-watermark-text').value = data.watermark_text || '';
                 setSelectValue('config-watermark-position', data.watermark_position || 'br');
@@ -997,6 +1023,10 @@
             const site_popular_limit = safeGetValue('config-popular-limit').trim() || "5";
             const site_r2_domain = safeGetValue('config-r2-domain').trim();
             const site_copyright = safeGetValue('config-copyright').trim() || '© 2026 blogs.xqdj.qzz.io';
+            const site_notice_enabled = document.getElementById('config-notice-enabled').checked;
+            const site_notice_title = safeGetValue('config-notice-title').trim();
+            const site_notice_content = safeGetValue('config-notice-content').trim();
+            const site_notice_link = safeGetValue('config-notice-link').trim();
 
             const alipay_enabled = document.getElementById('config-alipay-enabled').checked;
             const alipay_app_id = safeGetValue('config-alipay-appid').trim();
@@ -1066,6 +1096,10 @@
                         site_popular_limit,
                         site_r2_domain,
                         site_copyright,
+                        site_notice_enabled,
+                        site_notice_title,
+                        site_notice_content,
+                        site_notice_link,
                         alipay_enabled,
                         alipay_app_id,
                         alipay_private_key,

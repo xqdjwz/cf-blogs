@@ -2,7 +2,7 @@
 // payType 可选 alipay（支付宝）/ wxpay（微信支付），未传默认 alipay。
 // 返回 { orderId, redirectUrl, amount }，前端在新窗口打开 redirectUrl 完成支付，随后轮询 /api/pay-query
 import { buildPayUrl } from "./_epay.js";
-import { ensureSchema, getClientIP } from "./_db.js";
+import { ensureSchema, getClientIP, PAY_EXPIRE_MS, expireStaleOrders, enforceOrderLimit } from "./_db.js";
 
 function randHex(n = 16) {
   return [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -37,9 +37,16 @@ export async function onRequestPost(context) {
       return new Response("站点未开启易支付-微信支付", { status: 400 });
     }
 
-    await env.DB.prepare(
-      "UPDATE orders SET status='expired' WHERE post_id=? AND status='pending' AND created_at < ?"
-    ).bind(postId, Date.now() - 30 * 60000).run().catch(() => {});
+    // 先把超过 5 分钟未支付的 pending 订单标记为过期
+    await expireStaleOrders(env);
+
+    // 同一 IP 下单限制：已有未过期待支付订单 / 10 分钟内下单过多时拒绝
+    const clientIp = getClientIP(request);
+    const limitErr = await enforceOrderLimit(env, clientIp);
+    if (limitErr) return new Response(limitErr, { status: 429 });
+
+    const now = Date.now();
+    const expiresAt = now + PAY_EXPIRE_MS;
 
     const id = randHex(16);
     const token = randHex(24);
@@ -48,11 +55,11 @@ export async function onRequestPost(context) {
 
     await env.DB.prepare(
       "INSERT INTO orders (id, post_id, amount_cents, channel, status, access_token, created_at, ip, pay_type) VALUES (?, ?, ?, 'epay', 'pending', ?, ?, ?, ?)"
-    ).bind(id, postId, post.price_cents, token, Date.now(), getClientIP(request), type).run().catch(async () => {
+    ).bind(id, postId, post.price_cents, token, now, clientIp, type).run().catch(async () => {
       // 兼容尚未补齐 ip / pay_type 字段的旧表
       await env.DB.prepare(
         "INSERT INTO orders (id, post_id, amount_cents, channel, status, access_token, created_at) VALUES (?, ?, ?, 'epay', 'pending', ?, ?)"
-      ).bind(id, postId, post.price_cents, token, Date.now()).run();
+      ).bind(id, postId, post.price_cents, token, now).run();
     });
 
     const redirectUrl = buildPayUrl(cfg, {
@@ -64,7 +71,7 @@ export async function onRequestPost(context) {
       returnUrl: `${base}/#/post/${postId}`,
     });
 
-    return new Response(JSON.stringify({ orderId: id, redirectUrl, amount: post.price_cents }), {
+    return new Response(JSON.stringify({ orderId: id, redirectUrl, amount: post.price_cents, expiresAt }), {
       headers: { "Content-Type": "application/json" }
     });
 

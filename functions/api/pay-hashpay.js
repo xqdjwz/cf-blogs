@@ -1,6 +1,6 @@
 // 创建 HashPay 订单：POST /api/pay-hashpay  body: { postId }
 // 返回 { orderId, redirectUrl, amount }，前端在新窗口打开 redirectUrl 完成支付，随后轮询 /api/pay-query
-import { ensureSchema, getClientIP } from "./_db.js";
+import { ensureSchema, getClientIP, PAY_EXPIRE_MS, expireStaleOrders, enforceOrderLimit } from "./_db.js";
 import { createOrder } from "./_hashpay.js";
 
 function randHex(n = 16) {
@@ -29,9 +29,16 @@ export async function onRequestPost(context) {
       return new Response("站点尚未配置 HashPay 参数", { status: 500 });
     }
 
-    await env.DB.prepare(
-      "UPDATE orders SET status='expired' WHERE post_id=? AND status='pending' AND created_at < ?"
-    ).bind(postId, Date.now() - 30 * 60000).run().catch(() => {});
+    // 先把超过 5 分钟未支付的 pending 订单标记为过期
+    await expireStaleOrders(env);
+
+    // 同一 IP 下单限制：已有未过期待支付订单 / 10 分钟内下单过多时拒绝
+    const clientIp = getClientIP(request);
+    const limitErr = await enforceOrderLimit(env, clientIp);
+    if (limitErr) return new Response(limitErr, { status: 429 });
+
+    const now = Date.now();
+    const expiresAt = now + PAY_EXPIRE_MS;
 
     const id = randHex(16);
     const token = randHex(24);
@@ -40,7 +47,7 @@ export async function onRequestPost(context) {
 
     await env.DB.prepare(
       "INSERT INTO orders (id, post_id, amount_cents, channel, status, access_token, created_at, ip) VALUES (?, ?, ?, 'hashpay', 'pending', ?, ?, ?)"
-    ).bind(id, postId, post.price_cents, token, Date.now(), getClientIP(request)).run();
+    ).bind(id, postId, post.price_cents, token, now, clientIp).run();
 
     const result = await createOrder(cfg, {
       id,
@@ -49,7 +56,7 @@ export async function onRequestPost(context) {
       returnUrl: `${base}/#/post/${postId}`,
     });
 
-    return new Response(JSON.stringify({ orderId: id, redirectUrl: result.redirect, amount: post.price_cents }), {
+    return new Response(JSON.stringify({ orderId: id, redirectUrl: result.redirect, amount: post.price_cents, expiresAt }), {
       headers: { "Content-Type": "application/json" }
     });
 

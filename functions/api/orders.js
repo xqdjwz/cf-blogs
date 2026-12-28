@@ -3,7 +3,7 @@
 // POST /api/orders  body: { orderId, action: 'mark_paid' }  -> 管理员人工对账，手动标记订单已支付
 // POST /api/orders  body: { action: 'cleanup', scope: 'unpaid'|'expired'|'pending'|'paid'|'all'|'older', days }  -> 一键清理订单
 import { verifyPassword } from "./_auth.js";
-import { ensureSchema } from "./_db.js";
+import { ensureSchema, expireStaleOrders } from "./_db.js";
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -17,6 +17,7 @@ export async function onRequest(context) {
   if (request.method === "GET") {
     try {
       await ensureSchema(env);
+      await expireStaleOrders(env);
       const status = url.searchParams.get("status") || "";
       const q = (url.searchParams.get("q") || "").trim();
       const page = parseInt(url.searchParams.get("page")) || 1;

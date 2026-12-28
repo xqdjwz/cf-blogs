@@ -1,6 +1,6 @@
 // 创建支付宝当面付订单：POST /api/pay  body: { postId }
 // 返回 { orderId, qrCode, amount }，前端用 qrCode 生成二维码供用户扫码支付
-import { ensureSchema, getClientIP } from "./_db.js";
+import { ensureSchema, getClientIP, PAY_EXPIRE_MS, expireStaleOrders, enforceOrderLimit } from "./_db.js";
 import { createQrOrder } from "./_alipay.js";
 
 function randHex(n = 16) {
@@ -30,9 +30,16 @@ export async function onRequestPost(context) {
     }
 
     // 清理该文章过期未支付的订单（超过30分钟）
-    await env.DB.prepare(
-      "UPDATE orders SET status='expired' WHERE post_id=? AND status='pending' AND created_at < ?"
-    ).bind(postId, Date.now() - 30 * 60000).run().catch(() => {});
+    // 先把超过 5 分钟未支付的 pending 订单标记为过期
+    await expireStaleOrders(env);
+
+    // 同一 IP 下单限制：已有未过期待支付订单 / 10 分钟内下单过多时拒绝
+    const clientIp = getClientIP(request);
+    const limitErr = await enforceOrderLimit(env, clientIp);
+    if (limitErr) return new Response(limitErr, { status: 429 });
+
+    const now = Date.now();
+    const expiresAt = now + PAY_EXPIRE_MS;
 
     const id = randHex(16);
     const token = randHex(24);
@@ -41,7 +48,7 @@ export async function onRequestPost(context) {
 
     await env.DB.prepare(
       "INSERT INTO orders (id, post_id, amount_cents, channel, status, access_token, created_at, ip) VALUES (?, ?, ?, 'alipay', 'pending', ?, ?, ?)"
-    ).bind(id, postId, post.price_cents, token, Date.now(), getClientIP(request)).run();
+    ).bind(id, postId, post.price_cents, token, now, clientIp).run();
 
     const result = await createQrOrder(cfg, {
       id,
@@ -54,6 +61,7 @@ export async function onRequestPost(context) {
       orderId: id,
       qrCode: result.qrCode,
       amount: post.price_cents,
+      expiresAt,
     }), { headers: { "Content-Type": "application/json" } });
 
   } catch (err) {
