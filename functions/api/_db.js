@@ -12,7 +12,21 @@ const POST_EXTRA_COLUMNS = [
   ["content_md", "TEXT DEFAULT ''"],
 ];
 
+const ORDER_EXTRA_COLUMNS = [
+  ["ip", "TEXT DEFAULT ''"],
+  ["pay_type", "TEXT DEFAULT ''"],
+];
+
 let schemaPromise = null;
+
+export function getClientIP(request) {
+  if (!request) return "";
+  const cf = request.headers.get("cf-connecting-ip");
+  if (cf) return cf.trim();
+  const xff = request.headers.get("x-forwarded-for");
+  if (xff) return xff.split(",")[0].trim();
+  return "";
+}
 
 export function getBucket(env) {
   if (!env) return null;
@@ -67,7 +81,9 @@ export async function ensureSchema(env) {
           trade_no TEXT DEFAULT '',
           access_token TEXT NOT NULL,
           created_at INTEGER,
-          paid_at INTEGER
+          paid_at INTEGER,
+          ip TEXT DEFAULT '',
+          pay_type TEXT DEFAULT ''
         )`).run();
         await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_orders_post ON orders(post_id, status)").run();
 
@@ -80,6 +96,19 @@ export async function ensureSchema(env) {
           if (!existing.has(col)) {
             try {
               await env.DB.prepare(`ALTER TABLE posts ADD COLUMN ${col} ${def}`).run();
+            } catch (e) {}
+          }
+        }
+
+        let existingOrders = new Set();
+        try {
+          const info = await env.DB.prepare("PRAGMA table_info(orders)").all();
+          existingOrders = new Set((info.results || []).map(r => r.name));
+        } catch (e) {}
+        for (const [col, def] of ORDER_EXTRA_COLUMNS) {
+          if (!existingOrders.has(col)) {
+            try {
+              await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${col} ${def}`).run();
             } catch (e) {}
           }
         }

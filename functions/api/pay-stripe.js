@@ -1,5 +1,6 @@
 // 创建 Stripe Checkout Session：POST /api/pay-stripe  body: { postId }
 // 返回 { orderId, redirectUrl, amount }，前端在新窗口打开 redirectUrl（Stripe 官方收银台）完成支付
+import { ensureSchema, getClientIP } from "./_db.js";
 import { createCheckoutSession } from "./_stripe.js";
 
 function randHex(n = 16) {
@@ -10,6 +11,7 @@ export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
+    await ensureSchema(env);
     const { postId } = await request.json();
     if (!postId) return new Response("Missing postId", { status: 400 });
 
@@ -37,8 +39,8 @@ export async function onRequestPost(context) {
     const base = `${url.protocol}//${url.host}`;
 
     await env.DB.prepare(
-      "INSERT INTO orders (id, post_id, amount_cents, channel, status, access_token, created_at) VALUES (?, ?, ?, 'stripe', 'pending', ?, ?)"
-    ).bind(id, postId, post.price_cents, token, Date.now()).run();
+      "INSERT INTO orders (id, post_id, amount_cents, channel, status, access_token, created_at, ip) VALUES (?, ?, ?, 'stripe', 'pending', ?, ?, ?)"
+    ).bind(id, postId, post.price_cents, token, Date.now(), getClientIP(request)).run();
 
     const result = await createCheckoutSession(cfg, {
       id,

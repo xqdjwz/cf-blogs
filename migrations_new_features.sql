@@ -23,6 +23,9 @@ ALTER TABLE posts ADD COLUMN is_pinned INTEGER DEFAULT 0;
 ALTER TABLE posts ADD COLUMN tags TEXT DEFAULT '';
 -- 正文 Markdown 备份（未绑定 R2 存储桶时也能保存/读取文章正文；服务端启动时也会自动补齐该字段）
 ALTER TABLE posts ADD COLUMN content_md TEXT DEFAULT '';
+-- 订单记录 IP 地址与支付方式（alipay / wxpay，易支付区分支付宝与微信；服务端也会自动补齐）
+ALTER TABLE orders ADD COLUMN ip TEXT DEFAULT '';
+ALTER TABLE orders ADD COLUMN pay_type TEXT DEFAULT '';
 
 -- ============================================================
 -- 批次 B：订单表（支付宝/易支付/HashPay/Stripe 共用同一张订单表）

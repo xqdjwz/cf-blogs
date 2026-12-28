@@ -1,6 +1,8 @@
-// 创建易支付订单：POST /api/pay-epay  body: { postId }
+// 创建易支付订单：POST /api/pay-epay  body: { postId, payType }
+// payType 可选 alipay（支付宝）/ wxpay（微信支付），未传默认 alipay。
 // 返回 { orderId, redirectUrl, amount }，前端在新窗口打开 redirectUrl 完成支付，随后轮询 /api/pay-query
 import { buildPayUrl } from "./_epay.js";
+import { ensureSchema, getClientIP } from "./_db.js";
 
 function randHex(n = 16) {
   return [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -10,8 +12,10 @@ export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
-    const { postId } = await request.json();
+    await ensureSchema(env);
+    const { postId, payType } = await request.json();
     if (!postId) return new Response("Missing postId", { status: 400 });
+    const type = payType === "wxpay" ? "wxpay" : "alipay";
 
     const post = await env.DB.prepare("SELECT id, title, price_cents, status FROM posts WHERE id = ?").bind(postId).first();
     if (!post || post.status !== "publish") return new Response("文章不存在", { status: 404 });
@@ -37,14 +41,19 @@ export async function onRequestPost(context) {
     const base = `${url.protocol}//${url.host}`;
 
     await env.DB.prepare(
-      "INSERT INTO orders (id, post_id, amount_cents, channel, status, access_token, created_at) VALUES (?, ?, ?, 'epay', 'pending', ?, ?)"
-    ).bind(id, postId, post.price_cents, token, Date.now()).run();
+      "INSERT INTO orders (id, post_id, amount_cents, channel, status, access_token, created_at, ip, pay_type) VALUES (?, ?, ?, 'epay', 'pending', ?, ?, ?, ?)"
+    ).bind(id, postId, post.price_cents, token, Date.now(), getClientIP(request), type).run().catch(async () => {
+      // 兼容尚未补齐 ip / pay_type 字段的旧表
+      await env.DB.prepare(
+        "INSERT INTO orders (id, post_id, amount_cents, channel, status, access_token, created_at) VALUES (?, ?, ?, 'epay', 'pending', ?, ?)"
+      ).bind(id, postId, post.price_cents, token, Date.now()).run();
+    });
 
     const redirectUrl = buildPayUrl(cfg, {
       id,
       amount: post.price_cents,
       subject: post.title,
-      type: "alipay",
+      type: type,
       notifyUrl: `${base}/api/pay-epay-notify`,
       returnUrl: `${base}/#/post/${postId}`,
     });

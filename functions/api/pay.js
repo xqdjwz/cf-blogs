@@ -1,5 +1,6 @@
 // 创建支付宝当面付订单：POST /api/pay  body: { postId }
 // 返回 { orderId, qrCode, amount }，前端用 qrCode 生成二维码供用户扫码支付
+import { ensureSchema, getClientIP } from "./_db.js";
 import { createQrOrder } from "./_alipay.js";
 
 function randHex(n = 16) {
@@ -10,6 +11,7 @@ export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
+    await ensureSchema(env);
     const { postId } = await request.json();
     if (!postId) return new Response("Missing postId", { status: 400 });
 
@@ -38,8 +40,8 @@ export async function onRequestPost(context) {
     const base = `${url.protocol}//${url.host}`;
 
     await env.DB.prepare(
-      "INSERT INTO orders (id, post_id, amount_cents, channel, status, access_token, created_at) VALUES (?, ?, ?, 'alipay', 'pending', ?, ?)"
-    ).bind(id, postId, post.price_cents, token, Date.now()).run();
+      "INSERT INTO orders (id, post_id, amount_cents, channel, status, access_token, created_at, ip) VALUES (?, ?, ?, 'alipay', 'pending', ?, ?, ?)"
+    ).bind(id, postId, post.price_cents, token, Date.now(), getClientIP(request)).run();
 
     const result = await createQrOrder(cfg, {
       id,

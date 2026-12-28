@@ -24,7 +24,7 @@ export async function onRequestGet(context) {
       channels.push({ id: "alipay", label: "支付宝扫码支付" });
     }
     if (cfg.epay_enabled === "1" && cfg.epay_api_url && cfg.epay_pid && cfg.epay_key) {
-      channels.push({ id: "epay", label: "易支付（微信/支付宝）" });
+      channels.push({ id: "epay", label: "易支付（支付宝 / 微信）", payTypes: ["alipay", "wxpay"] });
     }
     if (cfg.hashpay_enabled === "1" && cfg.hashpay_api_url && cfg.hashpay_merchant_id && cfg.hashpay_api_key) {
       channels.push({ id: "hashpay", label: "加密货币支付" });

@@ -1,5 +1,6 @@
 // 创建 HashPay 订单：POST /api/pay-hashpay  body: { postId }
 // 返回 { orderId, redirectUrl, amount }，前端在新窗口打开 redirectUrl 完成支付，随后轮询 /api/pay-query
+import { ensureSchema, getClientIP } from "./_db.js";
 import { createOrder } from "./_hashpay.js";
 
 function randHex(n = 16) {
@@ -10,6 +11,7 @@ export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
+    await ensureSchema(env);
     const { postId } = await request.json();
     if (!postId) return new Response("Missing postId", { status: 400 });
 
@@ -37,8 +39,8 @@ export async function onRequestPost(context) {
     const base = `${url.protocol}//${url.host}`;
 
     await env.DB.prepare(
-      "INSERT INTO orders (id, post_id, amount_cents, channel, status, access_token, created_at) VALUES (?, ?, ?, 'hashpay', 'pending', ?, ?)"
-    ).bind(id, postId, post.price_cents, token, Date.now()).run();
+      "INSERT INTO orders (id, post_id, amount_cents, channel, status, access_token, created_at, ip) VALUES (?, ?, ?, 'hashpay', 'pending', ?, ?, ?)"
+    ).bind(id, postId, post.price_cents, token, Date.now(), getClientIP(request)).run();
 
     const result = await createOrder(cfg, {
       id,

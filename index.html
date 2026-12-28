@@ -725,6 +725,7 @@
             const channelStyles = {
                 alipay: 'bg-[#1677FF] hover:bg-[#0E5FD8]',
                 epay: 'bg-emerald-500 hover:bg-emerald-600',
+                epay_wxpay: 'bg-[#07C160] hover:bg-[#06AD56]',
                 hashpay: 'bg-violet-500 hover:bg-violet-600',
                 stripe: 'bg-indigo-600 hover:bg-indigo-700',
             };
@@ -732,11 +733,24 @@
                 ? availablePayChannels
                 : [{ id: 'alipay', label: '支付宝扫码支付' }];
 
-            const buttonsHtml = channels.map(ch => `
-                <button onclick="startPay('${escapeJsString(ch.id)}', '${escapeJsString(postId)}')" class="${channelStyles[ch.id] || 'bg-zinc-700 hover:bg-zinc-800'} text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm">
-                    ${ch.label}
-                </button>
-            `).join('');
+            // 易支付渠道需要让用户选择支付宝还是微信：拆成两个按钮分别传 payType=alipay / wxpay
+            const buttonsHtml = channels.map(ch => {
+                if (ch.id === 'epay') {
+                    return `
+                        <button onclick="startPay('epay', '${escapeJsString(postId)}', 'alipay')" class="${channelStyles.epay} text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm">
+                            支付宝支付（易支付）
+                        </button>
+                        <button onclick="startPay('epay', '${escapeJsString(postId)}', 'wxpay')" class="${channelStyles.epay_wxpay} text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm">
+                            微信支付（易支付）
+                        </button>
+                    `;
+                }
+                return `
+                    <button onclick="startPay('${escapeJsString(ch.id)}', '${escapeJsString(postId)}')" class="${channelStyles[ch.id] || 'bg-zinc-700 hover:bg-zinc-800'} text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-sm">
+                        ${escapeHtml(ch.label)}
+                    </button>
+                `;
+            }).join('');
 
             box.innerHTML = `
                 <div class="text-3xl">🔒</div>
@@ -761,13 +775,15 @@
 
         // 通用下单函数：根据渠道调用对应接口，展示二维码（如支付宝）或跳转链接（如易支付/HashPay/Stripe），
         // 随后统一通过 /api/pay-query 轮询订单状态（该接口按订单号查库，与具体渠道无关）
-        async function startPay(channel, postId) {
+        async function startPay(channel, postId, payType) {
             const endpoint = PAY_ENDPOINTS[channel] || PAY_ENDPOINTS.alipay;
             try {
+                const body = { postId };
+                if (channel === 'epay') body.payType = payType === 'wxpay' ? 'wxpay' : 'alipay';
                 const res = await fetch(endpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ postId })
+                    body: JSON.stringify(body)
                 });
                 if (!res.ok) { alert('下单失败：' + (await res.text())); return; }
                 const data = await res.json();
