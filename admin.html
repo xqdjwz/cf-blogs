@@ -268,17 +268,6 @@
                             </div>
                             
                             <div class="sticky bottom-0 bg-white/95 backdrop-blur-sm py-4 border-t border-zinc-100 z-40 flex flex-wrap items-center justify-end gap-3">
-                                <div class="flex flex-wrap items-center gap-2 mr-auto">
-                                    <button type="button" onclick="insertDownloadCard()" class="border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
-                                        ⬇️ 插入资源下载卡片
-                                    </button>
-                                    <button type="button" onclick="insertVideoEmbed('youtube')" class="border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
-                                        ▶️ 插入 YouTube 视频
-                                    </button>
-                                    <button type="button" onclick="insertVideoEmbed('bilibili')" class="border border-pink-200 bg-pink-50 hover:bg-pink-100 text-pink-600 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
-                                        📺 插入哔哩哔哩视频
-                                    </button>
-                                </div>
                                 <button onclick="cancelEdit()" class="border border-zinc-200 hover:bg-zinc-50 text-zinc-600 px-5 py-2 rounded-lg text-sm font-medium transition-colors">
                                     取消重置
                                 </button>
@@ -389,10 +378,10 @@
                             </div>
 
                             <div class="space-y-1.5">
-                                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">右上角外链导航 (格式: 名称, 链接，一行一个)</label>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">友情链接 (格式: 名称, 链接，一行一个)</label>
                                 <textarea id="config-nav-links" rows="4" class="w-full border border-zinc-200 rounded-xl p-4 text-[16px] md:text-xs font-mono focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="订阅转换, https://sub.blogs.xqdj.qzz.io&#10;IP查询, https://ip.blogs.xqdj.qzz.io"></textarea>
                                 <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-100 text-[11px] text-zinc-400 leading-relaxed mt-1">
-                                    <span class="font-bold text-zinc-500">💡 书写说明：</span>每一行代表一个链接，请使用 <strong>英文半角逗号</strong> <code class="bg-white px-1 py-0.5 rounded border border-zinc-200">,</code> 隔开名称和链接。
+                                    <span class="font-bold text-zinc-500">💡 书写说明：</span>每一行代表一个友情链接，请使用 <strong>英文半角逗号</strong> <code class="bg-white px-1 py-0.5 rounded border border-zinc-200">,</code> 隔开名称和链接。这些链接会显示在首页右侧栏「热门文章」下方的「友情链接」卡片里（不再显示在导航栏右上角）。
                                 </div>
                             </div>
 
@@ -786,6 +775,19 @@
         }
 
         // 生成新文章 ID：标题 slug + 纯数字后缀（如 my-post-1、post-2），并自动跳过已有 ID
+        function ensureNumericSuffix(id) {
+            const raw = String(id || '').replace(/[-_]+$/g, '');
+            const usedIds = new Set((window.allPosts || []).map(p => p.id));
+            if (!raw) return generatePostId('');
+            const m = raw.match(/^(.*?)-[ _]?(\d+)$/) || raw.match(/^(.*?)_(\d+)$/);
+            const base = (m ? m[1] : raw).replace(/[-_]+$/g, '') || 'post';
+            if (m && !usedIds.has(raw)) return raw;
+            let n = m ? parseInt(m[2], 10) + 1 : 1;
+            if (n < 1) n = 1;
+            while (usedIds.has(`${base}-${n}`)) n += 1;
+            return `${base}-${n}`;
+        }
+
         function generatePostId(title) {
             let base = String(title || '').toLowerCase()
                 .replace(/[^a-z0-9_-]+/g, '-')
@@ -1316,6 +1318,9 @@
                     "undo", "redo", "|",
                     "edit-mode", "html", "preview", "both", "fullscreen"
                 ],
+                after: () => {
+                    addEditorToolbarButtons();
+                },
                 upload: {
                     accept: 'image/*',
                     handler: async (files) => {
@@ -1329,6 +1334,43 @@
         }
 
         // ---- 资源下载卡片 / 视频插入 ----
+        // 把「资源下载卡片 / YouTube / 哔哩哔哩」按钮注入 Vditor 顶部工具栏，与加粗斜体等按钮同一排
+        function addEditorToolbarButtons() {
+            const toolbar = document.querySelector('#vditor-container .vditor-toolbar');
+            if (!toolbar || toolbar.querySelector('.folio-toolbar-btn')) return;
+            const defs = [
+                {
+                    label: '插入资源下载卡片',
+                    fn: () => insertDownloadCard(),
+                    svg: '<svg viewBox="0 0 32 32" width="14" height="14" fill="currentColor"><path d="M25.5 21.5v3a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-3h2v3h15v-3h2zM16 5v13.6l-4.3-4.3-1.4 1.4L16 22l5.7-5.7-1.4-1.4L17 18.6V5h-1z"/></svg>'
+                },
+                {
+                    label: '插入 YouTube 视频',
+                    fn: () => insertVideoEmbed('youtube'),
+                    svg: '<svg viewBox="0 0 32 32" width="14" height="14" fill="currentColor"><path d="M28.5 9.2c-.3-1.2-1.2-2.1-2.4-2.4C23.9 6.2 16 6.2 16 6.2s-7.9 0-10.1.6c-1.2.3-2.1 1.2-2.4 2.4C3 11.4 3 16 3 16s0 4.6.5 6.8c.3 1.2 1.2 2.1 2.4 2.4 2.2.6 10.1.6 10.1.6s7.9 0 10.1-.6c1.2-.3 2.1-1.2 2.4-2.4.5-2.2.5-6.8.5-6.8s0-4.6-.5-6.8zM13.5 20.5v-9l8 4.5-8 4.5z"/></svg>'
+                },
+                {
+                    label: '插入哔哩哔哩视频',
+                    fn: () => insertVideoEmbed('bilibili'),
+                    svg: '<svg viewBox="0 0 32 32" width="14" height="14" fill="currentColor"><path d="M27 8h-6.2l2.8-2.8-1.4-1.4L18.4 8h-4.8l-3.8-4.2-1.4 1.4L11.2 8H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h22a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm0 16H5V10h22v14zM8 14h16v2H8v-2zm5 4h6v2h-6v-2z"/></svg>'
+                }
+            ];
+            defs.forEach(def => {
+                const wrap = document.createElement('div');
+                wrap.className = 'vditor-toolbar__item folio-toolbar-btn';
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'vditor-tooltipped vditor-tooltipped__n';
+                btn.setAttribute('aria-label', def.label);
+                btn.setAttribute('title', def.label);
+                btn.style.color = 'inherit';
+                btn.innerHTML = def.svg;
+                btn.addEventListener('click', (e) => { e.preventDefault(); def.fn(); });
+                wrap.appendChild(btn);
+                toolbar.appendChild(wrap);
+            });
+        }
+
         function insertEditorHtml(html) {
             if (!vditorInstance) { alert('编辑器还在加载中，请稍候再试'); return; }
             const md = `\n\n${html}\n\n`;
@@ -1638,13 +1680,14 @@
                 let id = safeGetValue('admin-id').trim();
                 const ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
                 if (!isEditing) {
-                    // 新建文章：ID 为空、含中文/非法字符、或与已有文章重复时，自动生成“标题 slug + 数字后缀”的 ID
-                    const exists = (window.allPosts || []).some(p => p.id === id);
-                    if (!id || !ID_RE.test(id) || exists) {
+                    // 新建文章：ID 为空或含中文/非法字符时按标题生成；其余情况也统一补成“数字后缀”ID（重复时自动递增）
+                    if (!id || !ID_RE.test(id)) {
                         id = generatePostId(title);
-                        const idInput = document.getElementById('admin-id');
-                        if (idInput) idInput.value = id;
+                    } else {
+                        id = ensureNumericSuffix(id);
                     }
+                    const idInput = document.getElementById('admin-id');
+                    if (idInput) idInput.value = id;
                 }
 
                 if (!vditorInstance) {
@@ -1811,9 +1854,16 @@
                 document.getElementById('collect-summary').value = data.summary || '';
                 document.getElementById('collect-cover').value = data.cover || '';
                 document.getElementById('collect-content').value = data.content || '';
-                document.getElementById('collect-id').value = '';
+                // 采集文章自动使用“标题 slug + 数字后缀”的 ID（如 post-1），也可手动改
+                document.getElementById('collect-id').value = generatePostId(data.title || '');
                 const imgs = Array.isArray(data.images) ? data.images : [];
-                document.getElementById('collect-images-info').innerText = `共提取正文约 ${data.length || 0} 字，图片 ${imgs.length} 张` + (imgs.length ? '（图片已以 Markdown 形式插入正文）' : '');
+                let imgNote = imgs.length ? '（图片已以 Markdown 形式插入正文）' : '';
+                if (imgs.length && data.r2_available === false) {
+                    imgNote = '（⚠️ 未检测到 R2 存储桶绑定，图片仍为原站外链，绑定 MY_BUCKET 后重新采集即可转存到自己的 R2）';
+                } else if (imgs.length && data.images_rehosted > 0) {
+                    imgNote = `（✅ 已转存 ${data.images_rehosted}/${data.images_total || imgs.length} 张图片到自己的 R2 并替换链接）`;
+                }
+                document.getElementById('collect-images-info').innerText = `共提取正文约 ${data.length || 0} 字，图片 ${imgs.length} 张` + imgNote;
                 if (resultEl) resultEl.classList.remove('hidden');
                 if (statusEl) { statusEl.innerText = '✅ 采集完成，可修改标题/正文后填入编辑器'; statusEl.className = 'text-xs text-emerald-600'; }
             } catch (e) {
@@ -1833,9 +1883,13 @@
             let id = safeGetValue('collect-id').trim();
             if (!title || !content) { alert('标题和正文不能为空'); return; }
             const ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
-            if (!id || !ID_RE.test(id) || (window.allPosts || []).some(p => p.id === id)) {
+            if (!id || !ID_RE.test(id)) {
                 id = generatePostId(title);
+            } else {
+                id = ensureNumericSuffix(id);
             }
+            const collectIdInput = document.getElementById('collect-id');
+            if (collectIdInput) collectIdInput.value = id;
 
             isEditing = false;
             editorLoading = false;

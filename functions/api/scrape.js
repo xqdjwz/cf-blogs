@@ -3,6 +3,7 @@
 // 返回 { title, summary, content, images, url }。content 为简化后的 Markdown（标题/段落/列表/引用/图片），
 // 可直接填入后台编辑器再人工润色。
 import { verifyPassword } from "./_auth.js";
+import { getBucket } from "./_db.js";
 
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Safari/537.36";
 
@@ -294,6 +295,110 @@ function htmlToMarkdown(html, baseUrl, images) {
   return s.trim();
 }
 
+// ---- 采集图片转存到自己的 R2：下载原站图片 → 写入 R2 → 把正文里的原图链接替换成自己的 R2 域名 ----
+const IMG_EXT_BY_TYPE = {
+  "image/jpeg": "jpg", "image/jpg": "jpg", "image/png": "png", "image/webp": "webp",
+  "image/gif": "gif", "image/avif": "avif", "image/bmp": "bmp", "image/svg+xml": "svg",
+};
+
+function guessImageExt(contentType, url) {
+  const ct = String(contentType || "").toLowerCase().split(";")[0].trim();
+  if (IMG_EXT_BY_TYPE[ct]) return IMG_EXT_BY_TYPE[ct];
+  try {
+    const m = new URL(url).pathname.match(/\.(jpe?g|png|webp|gif|avif|bmp|svg)$/i);
+    if (m) return m[1].toLowerCase().replace("jpeg", "jpg");
+  } catch (e) {}
+  return "jpg";
+}
+
+async function fetchImageBuffer(url, referer) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": UA,
+        "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        "Referer": referer || url,
+      },
+      redirect: "follow",
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (ct && !ct.startsWith("image/") && !ct.startsWith("application/octet-stream")) return null;
+    const len = parseInt(res.headers.get("content-length") || "0", 10);
+    if (len && len > 10 * 1024 * 1024) return null;
+    const buf = await res.arrayBuffer();
+    if (!buf || buf.byteLength === 0 || buf.byteLength > 10 * 1024 * 1024) return null;
+    return { buf, contentType: ct && ct.startsWith("image/") ? ct.split(";")[0].trim() : "image/jpeg" };
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function rehostImagesToR2(env, request, articleUrl, content, images, cover) {
+  const bucket = getBucket(env);
+  const unique = [];
+  const seen = new Set();
+  for (const u of [...(images || []), ...(cover ? [cover] : [])]) {
+    if (u && /^https?:\/\//i.test(u) && !seen.has(u)) { seen.add(u); unique.push(u); }
+  }
+  const total = unique.length;
+  if (!bucket) {
+    return { content, images, cover, images_rehosted: 0, images_total: total, r2_available: false };
+  }
+  if (total === 0) {
+    return { content, images, cover, images_rehosted: 0, images_total: 0, r2_available: true };
+  }
+
+  // R2 公网访问域名：优先后台配置的 site_r2_domain，其次环境变量，最后用当前站点域名兜底
+  let r2Domain = "";
+  try {
+    if (env.DB) {
+      const row = await env.DB.prepare("SELECT value FROM config WHERE key = 'site_r2_domain'").first();
+      if (row && row.value) r2Domain = String(row.value).trim();
+    }
+  } catch (e) {}
+  if (!r2Domain && env.R2_CUSTOM_DOMAIN) r2Domain = `https://${env.R2_CUSTOM_DOMAIN}`;
+  if (!r2Domain) r2Domain = new URL(request.url).origin;
+  if (!/^https?:\/\//i.test(r2Domain)) r2Domain = `https://${r2Domain}`;
+  r2Domain = r2Domain.replace(/\/+$/, "");
+
+  const map = new Map();
+  let rehosted = 0;
+  const stamp = Date.now();
+  const targets = unique.slice(0, 60);
+  const batchSize = 8;
+  for (let i = 0; i < targets.length; i += batchSize) {
+    const batch = targets.slice(i, i + batchSize);
+    await Promise.all(batch.map(async (imgUrl, j) => {
+      const got = await fetchImageBuffer(imgUrl, articleUrl);
+      if (!got) return;
+      try {
+        const ext = guessImageExt(got.contentType, imgUrl);
+        const key = `img-${stamp}-${i + j}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        await bucket.put(key, got.buf, { httpMetadata: { contentType: got.contentType } });
+        map.set(imgUrl, `${r2Domain}/${key}`);
+        rehosted += 1;
+      } catch (e) {}
+    }));
+  }
+
+  if (map.size > 0) {
+    for (const [oldUrl, newUrl] of map.entries()) {
+      content = content.split(oldUrl).join(newUrl);
+      const decodedOld = oldUrl.replace(/&amp;/g, "&");
+      if (decodedOld !== oldUrl) content = content.split(decodedOld).join(newUrl);
+    }
+    images = (images || []).map(u => map.get(u) || u);
+    if (cover) cover = map.get(cover) || cover;
+  }
+  return { content, images, cover, images_rehosted: rehosted, images_total: total, r2_available: true };
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   const authHeader = request.headers.get("Authorization");
@@ -344,13 +449,23 @@ export async function onRequestPost(context) {
     title = title.replace(/\s*[-_|–—]\s*(首页|官网|博客|网站|Home|Blog|Official Site)\s*$/iu, "").trim();
 
     const mainHtml = stripNoisyBlocks(pickMainHtml(html));
-    const images = [];
+    let images = [];
     let content = htmlToMarkdown(mainHtml, url, images);
     if (content.length < 60) {
       // 备用：对整页再试一次
       content = htmlToMarkdown(stripNoisyBlocks(html), url, images);
     }
     if (!title) title = content.replace(/[#>*`\-\!\[\]()]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+
+    // 把正文图片下载并转存到自己的 R2，再把正文中的图片链接替换成自己的 R2 地址
+    let cover = images[0] || "";
+    let rehost = { content, images, cover, images_rehosted: 0, images_total: 0, r2_available: !!getBucket(env) };
+    try {
+      rehost = await rehostImagesToR2(env, request, url, content, images, cover);
+      content = rehost.content;
+      images = rehost.images;
+      cover = rehost.cover;
+    } catch (e) {}
 
     const plain = content
       .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
@@ -365,8 +480,11 @@ export async function onRequestPost(context) {
       summary,
       content,
       images,
-      cover: images[0] || "",
+      cover,
       length: plain.length,
+      images_rehosted: rehost.images_rehosted,
+      images_total: rehost.images_total,
+      r2_available: rehost.r2_available,
     }), { headers: { "Content-Type": "application/json" } });
   } catch (err) {
     return new Response("采集失败：" + err.message, { status: 500 });
