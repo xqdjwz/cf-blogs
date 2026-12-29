@@ -61,7 +61,6 @@
             <div class="space-y-6">
                 <div class="flex flex-col border-b border-zinc-100 pb-5">
                     <div class="flex items-center space-x-2 mb-4">
-                        <span class="w-3.5 h-3.5 bg-amber-500 rounded-full"></span>
                         <span id="sidebar-site-title" class="text-sm font-bold tracking-tight text-zinc-900 line-clamp-1">blogs.xqdj.qzz.io 后台</span>
                     </div>
                     <a href="./" target="_blank" class="w-full flex items-center justify-center space-x-2 px-3 py-2.5 rounded-lg text-xs font-semibold text-zinc-500 hover:text-zinc-900 bg-zinc-50 hover:bg-zinc-100 transition-all border border-zinc-200/60">
@@ -191,7 +190,7 @@
                             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                                 <div>
                                     <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">唯一 ID (不可修改)</label>
-                                    <input type="text" id="admin-id" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="留空自动生成，如 my-post-1">
+                                    <input type="text" id="admin-id" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="留空自动生成数字 ID，如 3">
                                 </div>
                                 <div class="sm:col-span-3">
                                     <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">文章标题</label>
@@ -267,7 +266,7 @@
                                 <div id="vditor-container" class="w-full"></div>
                             </div>
                             
-                            <div class="sticky bottom-0 bg-white/95 backdrop-blur-sm py-4 border-t border-zinc-100 z-40 flex flex-wrap items-center justify-end gap-3">
+                            <div class="pt-4 border-t border-zinc-100 flex flex-wrap items-center justify-end gap-3">
                                 <button onclick="cancelEdit()" class="border border-zinc-200 hover:bg-zinc-50 text-zinc-600 px-5 py-2 rounded-lg text-sm font-medium transition-colors">
                                     取消重置
                                 </button>
@@ -301,8 +300,8 @@
                                     <input type="text" id="collect-title" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all">
                                 </div>
                                 <div class="space-y-1.5">
-                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">唯一 ID（留空则自动生成数字后缀 ID）</label>
-                                    <input type="text" id="collect-id" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="例如: my-new-post-1">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">唯一 ID（留空则自动生成数字 ID，链接形如 #/post/3）</label>
+                                    <input type="text" id="collect-id" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="例如: 3">
                                 </div>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -775,32 +774,30 @@
         }
 
         // 生成新文章 ID：标题 slug + 纯数字后缀（如 my-post-1、post-2），并自动跳过已有 ID
+        // 新文章 ID 统一使用纯数字（如 3、4、5），文章链接即 #/post/3
+        function nextNumericPostId() {
+            const usedIds = new Set((window.allPosts || []).map(p => String(p.id)));
+            let maxNum = 0;
+            usedIds.forEach(id => {
+                if (/^\d+$/.test(id)) {
+                    const n = parseInt(id, 10);
+                    if (n > maxNum) maxNum = n;
+                }
+            });
+            let n = maxNum + 1;
+            while (usedIds.has(String(n))) n += 1;
+            return String(n);
+        }
+
         function ensureNumericSuffix(id) {
-            const raw = String(id || '').replace(/[-_]+$/g, '');
-            const usedIds = new Set((window.allPosts || []).map(p => p.id));
-            if (!raw) return generatePostId('');
-            const m = raw.match(/^(.*?)-[ _]?(\d+)$/) || raw.match(/^(.*?)_(\d+)$/);
-            const base = (m ? m[1] : raw).replace(/[-_]+$/g, '') || 'post';
-            if (m && !usedIds.has(raw)) return raw;
-            let n = m ? parseInt(m[2], 10) + 1 : 1;
-            if (n < 1) n = 1;
-            while (usedIds.has(`${base}-${n}`)) n += 1;
-            return `${base}-${n}`;
+            const usedIds = new Set((window.allPosts || []).map(p => String(p.id)));
+            const raw = String(id || '').trim();
+            if (/^\d+$/.test(raw) && !usedIds.has(raw)) return raw;
+            return nextNumericPostId();
         }
 
         function generatePostId(title) {
-            let base = String(title || '').toLowerCase()
-                .replace(/[^a-z0-9_-]+/g, '-')
-                .replace(/-+/g, '-')
-                .replace(/^-+|-+$/g, '')
-                .slice(0, 80)
-                .replace(/[-_]+$/g, '');
-            if (!base) base = 'post';
-
-            const usedIds = new Set((window.allPosts || []).map(p => p.id));
-            let n = 1;
-            while (usedIds.has(`${base}-${n}`)) n += 1;
-            return `${base}-${n}`;
+            return nextNumericPostId();
         }
 
         // 轮播图配置每行支持两种写法：

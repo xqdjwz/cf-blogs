@@ -73,18 +73,195 @@ function stripNoisyBlocks(html) {
   return out;
 }
 
-function pickMainHtml(html) {
-  const candidates = [
-    /<article\b[^>]*>([\s\S]*?)<\/article>/i,
-    /<div\b[^>]*(?:id|class)\s*=\s*["'][^"']*(?:article|content|post|entry|main)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i,
-    /<main\b[^>]*>([\s\S]*?)<\/main>/i,
-  ];
-  for (const re of candidates) {
-    const m = html.match(re);
-    if (m && m[1] && m[1].replace(/<[^>]+>/g, "").trim().length > 200) return m[1];
+// ---- 轻量 DOM 解析：用于准确定位正文容器、排除评论/侧栏/导航/Vue 模板等噪音 ----
+const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
+const NOISE_TAGS = new Set(["script", "style", "noscript", "template", "svg", "canvas", "iframe", "object", "embed", "form", "button", "select", "textarea", "input", "nav", "aside", "footer", "header"]);
+const RAW_TEXT_TAGS = new Set(["script", "style", "noscript", "template"]);
+const P_BLOCK_TAGS = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote", "td"]);
+const TAG_TOKEN_RE = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<!DOCTYPE[^>]*>|<\/([a-zA-Z0-9:-]+)\s*>|<([a-zA-Z0-9:-]+)((?:"[^"]*"|'[^']*'|[^>"'])*)>|([^<]+)/gi;
+
+function parseDom(html) {
+  const root = { tag: "#root", attrs: "", children: [], parent: null };
+  const stack = [root];
+  const re = new RegExp(TAG_TOKEN_RE.source, "gi");
+  let m;
+  while ((m = re.exec(html))) {
+    if (m[0].startsWith("<!--") || m[0].startsWith("<!")) continue;
+    if (m[1]) {
+      const tag = m[1].toLowerCase();
+      for (let i = stack.length - 1; i >= 1; i--) {
+        if (stack[i].tag === tag) {
+          stack.length = i;
+          break;
+        }
+      }
+    } else if (m[2]) {
+      const tag = m[2].toLowerCase();
+      const attrs = m[3] || "";
+      const node = { tag, attrs, children: [], parent: stack[stack.length - 1] };
+      stack[stack.length - 1].children.push(node);
+      const selfClose = /\/\s*$/.test(attrs) || VOID_TAGS.has(tag);
+      if (!selfClose) {
+        if (RAW_TEXT_TAGS.has(tag)) {
+          const closeRe = new RegExp(`<\\/${tag}\\s*>`, "i");
+          const cm = html.slice(re.lastIndex).match(closeRe);
+          if (cm) re.lastIndex += cm.index + cm[0].length;
+        } else {
+          stack.push(node);
+        }
+      }
+    } else if (m[4]) {
+      stack[stack.length - 1].children.push({ tag: "#text", text: m[4] });
+    }
   }
-  const body = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
-  return body ? body[1] : html;
+  return root;
+}
+
+function isNoiseDomNode(node) {
+  if (node.tag === "#text" || node.tag === "#root") return false;
+  if (node.tag === "html" || node.tag === "body") return false;
+  if (NOISE_TAGS.has(node.tag)) return true;
+  if (isNoisyAttrs(node.attrs)) return true;
+  // Vue/小程序模板节点：带 v-if / v-for / @click / :class 等未渲染指令，内容通常是 {{ ... }}，不是真实正文
+  if (/\s(?:v-[a-z-]+|:[a-zA-Z][\w-]*|@[a-zA-Z][\w.-]*)/.test(" " + node.attrs)) return true;
+  return false;
+}
+
+function domMetrics(node, inP, inA) {
+  if (node.tag === "#text") {
+    const t = node.text.replace(/\s+/g, " ").trim();
+    const len = t.length;
+    return { textLen: len, pLen: inP ? len : 0, linkLen: inA ? len : 0, imgCount: 0 };
+  }
+  if (node.tag !== "#root" && isNoiseDomNode(node)) {
+    return { textLen: 0, pLen: 0, linkLen: 0, imgCount: 0 };
+  }
+  if (node.tag === "img") {
+    return { textLen: 0, pLen: 0, linkLen: 0, imgCount: 1 };
+  }
+  const nextInP = inP || P_BLOCK_TAGS.has(node.tag);
+  const nextInA = inA || node.tag === "a";
+  let textLen = 0, pLen = 0, linkLen = 0, imgCount = 0;
+  for (const child of node.children || []) {
+    const r = domMetrics(child, nextInP, nextInA);
+    textLen += r.textLen;
+    pLen += r.pLen;
+    linkLen += r.linkLen;
+    imgCount += r.imgCount;
+  }
+  return { textLen, pLen, linkLen, imgCount };
+}
+
+// 把选中的正文节点重新序列化为干净的 HTML（去掉噪音节点与无关属性，只保留正文结构与图片属性）
+function serializeClean(node) {
+  if (node.tag === "#text") return node.text;
+  if (node.tag === "#root") return (node.children || []).map(serializeClean).join("");
+  if (isNoiseDomNode(node)) return "";
+  if (node.tag === "img") return `<img ${node.attrs}>`;
+  if (VOID_TAGS.has(node.tag)) return `<${node.tag}>`;
+  const inner = (node.children || []).map(serializeClean).join("");
+  return `<${node.tag}>${inner}</${node.tag}>`;
+}
+
+const STRONG_CONTENT_HINT_RE = /(?:wp-posts-content|entry-content|article-content|post-content|post-body|article-body|rich_media_content|markdown-body|content-body|single-content|detail-content|news-content|article__content|post__content|article_content|post_content|main-content)/i;
+const CONTENT_HINT_RE = /(?:wp-posts-content|entry-content|article-content|post-content|post-body|article-body|rich_media_content|markdown-body|content-body|single-content|detail-content|news-content|article__content|post__content|article_content|post_content|main-content|article|content)/i;
+
+// 统计候选节点自身的可见文字/段落文字/链接文字/图片数量（节点本身即使 class 带 widget 等词也照常统计）
+function measureCandidate(node) {
+  const inP = P_BLOCK_TAGS.has(node.tag);
+  const inA = node.tag === "a";
+  let textLen = 0, pLen = 0, linkLen = 0, imgCount = 0;
+  for (const child of node.children || []) {
+    const r = domMetrics(child, inP, inA);
+    textLen += r.textLen;
+    pLen += r.pLen;
+    linkLen += r.linkLen;
+    imgCount += r.imgCount;
+  }
+  return { textLen, pLen, linkLen, imgCount };
+}
+
+// 选择正文容器：优先常见正文 class/id，并按段落文字量评分，排除评论/侧栏/导航/模板节点
+function pickMainNode(root) {
+  let best = null;
+  let bestScore = -Infinity;
+  const visit = (node) => {
+    if (node.tag === "#text" || node.tag === "#root") {
+      for (const c of node.children || []) visit(c);
+      return;
+    }
+    const attrs = node.attrs || "";
+    const isStrong = STRONG_CONTENT_HINT_RE.test(attrs);
+    const skipSelf = isNoiseDomNode(node) && !isStrong;
+    if (!skipSelf && ["article", "main", "div", "section", "td"].includes(node.tag) && CONTENT_HINT_RE.test(attrs)) {
+      const m = measureCandidate(node);
+      if (m.textLen >= 150) {
+        const baseText = m.pLen > 0 ? m.pLen : m.textLen;
+        const extraText = Math.max(0, m.textLen - m.pLen);
+        const score = baseText * 1.2 - m.linkLen * 0.8 - extraText * 0.15
+          + (isStrong ? 2500 : 0)
+          + (node.tag === "article" ? 1000 : 0);
+        if (score > bestScore) {
+          bestScore = score;
+          best = node;
+        }
+      }
+    }
+    // 即使外层容器带 widget/header 等词，也继续向内寻找真正的正文容器
+    for (const c of node.children || []) visit(c);
+  };
+  visit(root);
+  return best;
+}
+
+function pickMainHtml(html) {
+  const root = parseDom(html);
+  const best = pickMainNode(root);
+  if (best) return serializeClean(best);
+  const body = findFirst(root, "body");
+  return serializeClean(body || root);
+}
+
+function findFirst(node, tag) {
+  if (node.tag === tag) return node;
+  for (const c of node.children || []) {
+    const found = findFirst(c, tag);
+    if (found) return found;
+  }
+  return null;
+}
+
+// 正文容器里没有图片时，取页面上第一张像样的主图（例如商品主图），只保留这一张
+function pickMainPageImage(html, baseUrl) {
+  const root = parseDom(html);
+  const start = findFirst(root, "main") || findFirst(root, "body") || root;
+  let found = null;
+  // 找主图时只跳过明确的干扰区块（侧栏/评论/广告/导航等）和 Vue 模板，避免把商品头部里的主图也跳过
+  const skipFallbackNode = (node) => {
+    if (node.tag !== "#text" && NOISE_TAGS.has(node.tag) && node.tag !== "div") return true;
+    if (/\s(?:v-[a-z-]+|:[a-zA-Z][\w-]*|@[a-zA-Z][\w.-]*)/.test(" " + (node.attrs || ""))) return true;
+    const tokens = ((node.attrs || "").match(/\b(?:class|id)\s*=\s*["']([^"']*)["']/gi) || []).join(" ").toLowerCase().split(/[^a-z0-9]+/);
+    return tokens.some(t => ["sidebar", "comment", "comments", "ad", "ads", "share", "footer", "nav", "navbar", "qrcode", "avatar", "login", "modal", "popup", "menu"].includes(t));
+  };
+  const visit = (node) => {
+    if (found || node.tag === "#text") return;
+    if (node !== start && skipFallbackNode(node)) return;
+    if (node.tag === "img") {
+      const tag = node.attrs || "";
+      let src = (tag.match(/\b(?:data-src|data-original|data-actualsrc|src)\s*=\s*["']([^"']+)["']/i) || [])[1] || "";
+      if (!src) return;
+      src = absolutize(src, baseUrl);
+      const width = (tag.match(/\bwidth\s*=\s*["']?(\d+)/i) || [])[1] || "";
+      const height = (tag.match(/\bheight\s*=\s*["']?(\d+)/i) || [])[1] || "";
+      if (!isContentImage(src, width, height)) return;
+      const alt = (tag.match(/\balt\s*=\s*["']([^"']*)["']/i) || [])[1] || "";
+      found = { src, alt };
+      return;
+    }
+    for (const c of node.children || []) visit(c);
+  };
+  visit(start);
+  return found;
 }
 
 // 判断是否为正文图片（过滤站点图标、logo、表情、占位图等无用图片）
@@ -171,6 +348,8 @@ function absolutize(url, base) {
 
 function htmlToMarkdown(html, baseUrl, images) {
   let s = html;
+  // 去掉页面里未渲染的模板变量（如 Vue 的 {{ tags.important.name }}）
+  s = s.replace(/\{\{[\s\S]*?\}\}/g, " ");
 
   // 代码块与行内代码必须在其它标签展平之前先移除，否则 <li>/<p> 里的代码会被当成正文文本保留下来
   s = s.replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/gi, (m) => (/<pre\b/i.test(m) ? " " : m));
@@ -197,7 +376,7 @@ function htmlToMarkdown(html, baseUrl, images) {
   s = s.replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (m, level, inner) => {
     const text = inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     if (!text) return " ";
-    const lv = Math.min(6, Math.max(2, parseInt(level, 10) + 1)); // 页面 h1 交给标题字段，正文从 h2 开始
+    const lv = Math.min(6, Math.max(2, parseInt(level, 10))); // 页面 h1 交给标题字段，正文标题从 h2 开始，h3/h4 保持原层级
     return `\n\n${"#".repeat(lv)} ${text}\n\n`;
   });
 
@@ -261,6 +440,10 @@ function htmlToMarkdown(html, baseUrl, images) {
     if (META_LINE.test(t)) return false;
     // 只有标点/符号的行
     if (!/[\w\u4e00-\u9fa5]/.test(t)) return false;
+    // 残留的模板/指令片段行（如 prices.total_discount_price">、0 && !is_mobile">、@click="..."）
+    if (/[\w.$]+\s*["']?>\s*$/.test(t) && t.length <= 80 && !/[\u4e00-\u9fa5]/.test(t)) return false;
+    if (/(?:^|\s)(?:v-if|v-for|v-show|v-html|v-model|@click|:class|v-price)\b/.test(t) && t.length <= 160) return false;
+    if (/^[\w.$]+\s*(?:===|==|&&|\|\||>=?|<=?)\s*[\w.$'"!\s]+$/.test(t) && t.length <= 80) return false;
     // 客户端/公众号推广、点赞充电、作者署名等站点 UI 行（正文中间出现也去掉）；
     // 但“相关阅读/往年回顾”等尾巴区块标题保留，交给 stripTailNoise 从该标题处整块截断
     if (isTailNoiseLine(t) && !TAIL_SECTION_HEADING.test(tailPlainText(t))) return false;
@@ -275,6 +458,7 @@ function htmlToMarkdown(html, baseUrl, images) {
     if (!t) { headIdx += 1; continue; }
     if (/^(?:#|!|>|[-*+]\s|\d+[.)]\s)/.test(t)) break;
     if (t.length > 32) break;
+    if (/[。！？.!?…]["”』」）)]?$/.test(t)) break;
     headIdx += 1;
   }
   if (headIdx > 0) s = headLines.slice(headIdx).join("\n");
@@ -447,15 +631,31 @@ export async function onRequestPost(context) {
     }
     // 去掉标题里常见的“- 博客 / - 官网 / - 首页”等后缀
     title = title.replace(/\s*[-_|–—]\s*(首页|官网|博客|网站|Home|Blog|Official Site)\s*$/iu, "").trim();
+    // 去掉标题末尾的站点名（如 “ | 卓创源码网”“ - 少数派”）
+    title = title.replace(/\s*[|｜–—-]\s*[^|｜–—-]{1,30}(?:网|站|博客|官网|首页|平台|文档|社区|论坛)\s*$/u, "").trim();
 
-    const mainHtml = stripNoisyBlocks(pickMainHtml(html));
+    const pageRoot = parseDom(html);
+    const mainNode = pickMainNode(pageRoot);
     let images = [];
-    let content = htmlToMarkdown(mainHtml, url, images);
+    let content = mainNode
+      ? htmlToMarkdown(serializeClean(mainNode), url, images)
+      : "";
     if (content.length < 60) {
-      // 备用：对整页再试一次
-      content = htmlToMarkdown(stripNoisyBlocks(html), url, images);
+      // 备用：整页去噪后再试一次
+      const bodyNode = findFirst(pageRoot, "body") || pageRoot;
+      content = htmlToMarkdown(serializeClean(bodyNode), url, images);
     }
     if (!title) title = content.replace(/[#>*`\-\!\[\]()]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+
+    // 正文容器里没有图片时，只取页面主图（例如商品主图/唯一一张图），避免把轮播图库全部抓进来
+    if (images.length === 0) {
+      const primary = pickMainPageImage(html, url);
+      if (primary) {
+        const alt = (primary.alt || title || "").replace(/[\[\]]/g, "").trim();
+        content = `![${alt}](${primary.src})\n\n${content}`;
+        images.push(primary.src);
+      }
+    }
 
     // 把正文图片下载并转存到自己的 R2，再把正文中的图片链接替换成自己的 R2 地址
     let cover = images[0] || "";
