@@ -64,18 +64,34 @@ export function getClientIP(request) {
 
 export function getBucket(env) {
   if (!env) return null;
-  const direct = env.MY_BUCKET;
-  if (direct && typeof direct.put === "function" && typeof direct.get === "function") return direct;
-  for (const key of Object.keys(env)) {
+  const looksLikeR2 = (value) =>
+    value &&
+    typeof value.put === "function" &&
+    typeof value.get === "function" &&
+    typeof value.delete === "function";
+
+  // 1. 优先使用约定的 MY_BUCKET 绑定
+  if (looksLikeR2(env.MY_BUCKET)) return env.MY_BUCKET;
+
+  // 2. 扫描其他绑定名（例如 blog-images / R2 / BUCKET 等）。
+  //    注意：Pages Functions 里的 ASSETS 是远程 RPC 代理，访问任意属性都会返回函数，
+  //    但调用 put 时会报 “The RPC receiver does not implement the method put”，必须排除。
+  const keys = Object.keys(env).filter((key) => key !== "ASSETS");
+
+  // 2a. 构造器名明确是 R2Bucket 的优先
+  for (const key of keys) {
     const value = env[key];
-    if (
-      value &&
-      typeof value.put === "function" &&
-      typeof value.get === "function" &&
-      typeof value.delete === "function"
-    ) {
-      return value;
-    }
+    const name = value && value.constructor && value.constructor.name;
+    if (looksLikeR2(value) && typeof name === "string" && /R2Bucket/i.test(name)) return value;
+  }
+  // 2b. 绑定名带 bucket / r2 / image / media / storage 等提示词的优先
+  for (const key of keys) {
+    if (/bucket|r2|image|img|media|file|storage|photo/i.test(key) && looksLikeR2(env[key])) return env[key];
+  }
+  // 2c. 最后兜底：具备 R2 专属 createMultipartUpload 方法的绑定
+  for (const key of keys) {
+    const value = env[key];
+    if (looksLikeR2(value) && typeof value.createMultipartUpload === "function") return value;
   }
   return null;
 }

@@ -30,7 +30,7 @@ export async function onRequestPost(context) {
 
     const bucket = getBucket(env);
     if (!bucket) {
-      return new Response("未检测到 R2 存储桶绑定：请在 Cloudflare Pages 项目 Settings → Bindings 中添加 R2 bucket binding，变量名填 MY_BUCKET，并重新部署后再上传图片。", { status: 500 });
+      return new Response("未检测到 R2 存储桶绑定：请在 Cloudflare Pages 项目 Settings → Bindings 中添加 R2 bucket binding（变量名推荐 MY_BUCKET，其他名称如 blog-images 也能自动识别），并重新部署后再上传图片。", { status: 500 });
     }
 
     const fileExtension = file.name.split('.').pop();
@@ -78,17 +78,6 @@ export async function onRequestPost(context) {
       headers: { 'Content-Type': 'application/json' }
     });
   } catch (err) {
-    let dbg = "";
-    try {
-      const keys = Object.keys(env || {});
-      const desc = keys.map(k => {
-        const v = env[k];
-        const t = v === null ? "null" : typeof v;
-        const props = (v && (t === "object" || t === "function")) ? ["put","get","delete","list","head","prepare","fetch","createMultipartUpload"].filter(m => typeof v[m] === "function").join("/") : "";
-        return `${k}:${t}${props ? "[" + props + "]" : ""}`;
-      }).join(", ");
-      dbg = ` | env: ${desc}`;
-    } catch (e) {}
-    return new Response(err.message + dbg, { status: 500 });
+    return new Response(err.message, { status: 500 });
   }
 }

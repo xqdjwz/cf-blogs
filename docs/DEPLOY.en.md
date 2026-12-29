@@ -15,7 +15,7 @@ Click **Fork** at the top right of the GitHub page.
 2. Leave build command / output directory empty → **Save and Deploy**.
 3. Open the project **Settings**:
    - **Bindings → D1 database**: variable name `DB`, select `blog-db`.
-   - **Bindings → R2 bucket**: variable name `MY_BUCKET`, select `blog-images`.
+   - **Bindings → R2 bucket**: variable name `MY_BUCKET` (recommended; other names such as `blog-images` are also auto-detected), select `blog-images`.
    - **Environment variables**: add `ADMIN_PASSWORD` (your admin password, required).
 4. Go to **Deployments** → **Retry deployment** so bindings take effect.
 

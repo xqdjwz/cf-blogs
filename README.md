@@ -41,7 +41,7 @@
 2. 构建命令、输出目录**全部留空**，直接 **Save and Deploy**。
 3. 部署完成后进入项目 **Settings**：
    - **Bindings → D1 database**：变量名填 `DB`，选择刚创建的 `blog-db`。
-   - **Bindings → R2 bucket**：变量名填 `MY_BUCKET`，选择 `blog-images`。
+   - **Bindings → R2 bucket**：变量名推荐填 `MY_BUCKET`，选择 `blog-images`（变量名写成 `blog-images` 等其他名称也能自动识别）。
    - **Environment variables**：添加 `ADMIN_PASSWORD`，值填你的后台管理密码（必填，例如 `admin123456`）。
 4. 回到 **Deployments**，对最新一次部署点 **Retry deployment**，让上面的绑定和环境变量生效。
 
@@ -75,7 +75,7 @@
 ## ❓ 常见问题
 
 **Q：没有绑定 R2 存储桶能正常用吗？**
-A：可以。没有 R2 绑定时，文章正文会自动保存到 D1 的 `content_md` 字段，发布文章、前台阅读都正常；只有图片上传需要绑定 R2（变量名 `MY_BUCKET`）。
+A：可以。没有 R2 绑定时，文章正文会自动保存到 D1 的 `content_md` 字段，发布文章、前台阅读都正常；只有图片上传和采集图片转存需要绑定 R2（变量名推荐 `MY_BUCKET`，写成 `blog-images` 等其他名称也能自动识别）。
 
 **Q：忘记后台密码怎么办？**
 A：在 Pages 项目 Settings → Environment variables 修改 `ADMIN_PASSWORD` 后重新部署；如果之前在后台改过密码，可到 D1 控制台删除 `config` 表中的 `admin_password` 记录，即回退为环境变量密码。
