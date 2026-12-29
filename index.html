@@ -30,6 +30,20 @@
             padding: 4px 10px; font-size: 11px; cursor: pointer; transition: all 0.2s;
         }
         .copy-btn:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
+        .download-card { display: flex; align-items: center; gap: 12px; padding: 16px; margin: 16px 0; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+        .download-card-icon { font-size: 28px; line-height: 1; flex-shrink: 0; }
+        .download-card-info { flex: 1; min-width: 0; }
+        .download-card-title { font-weight: 700; font-size: 14px; color: #18181b; word-break: break-word; }
+        .download-card-desc { font-size: 12px; color: #71717a; margin-top: 4px; word-break: break-word; }
+        .download-card-size { font-size: 11px; color: #a1a1aa; margin-top: 4px; }
+        .download-card-btn { background: #18181b; color: #fff !important; font-size: 12px; font-weight: 600; padding: 8px 16px; border-radius: 8px; text-decoration: none !important; white-space: nowrap; flex-shrink: 0; }
+        .video-embed { position: relative; width: 100%; padding-top: 56.25%; margin: 16px 0; border-radius: 12px; overflow: hidden; background: #000; }
+        .video-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+        html.dark .download-card { background: #27272a; border-color: #3f3f46; }
+        html.dark .download-card-title { color: #f4f4f5; }
+        html.dark .download-card-desc { color: #a1a1aa; }
+        html.dark .download-card-size { color: #71717a; }
+        html.dark .download-card-btn { background: #f4f4f5; color: #18181b !important; }
         html.dark body { background-color: #0a0a0c; }
     </style>
 </head>
@@ -67,59 +81,64 @@
 
         <!-- 手机端展开菜单面板 -->
         <div id="mobile-nav-panel" class="hidden md:hidden border-t border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-            <div class="px-4 py-4 space-y-4">
-                <div>
-                    <div class="text-[10px] font-bold tracking-wider text-zinc-400 dark:text-zinc-500 mb-2">分类导航</div>
-                    <div id="mobile-series-nav" class="flex flex-wrap gap-2"></div>
-                </div>
-                <div id="mobile-extra-links-wrap" class="hidden">
-                    <div class="text-[10px] font-bold tracking-wider text-zinc-400 dark:text-zinc-500 mb-2">更多</div>
-                    <div id="mobile-extra-links" class="flex flex-wrap gap-2"></div>
-                </div>
-                <a href="./admin.html" class="block text-center text-xs font-semibold text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 rounded-lg py-2.5 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors">管理控制台</a>
+            <div class="px-4 py-4">
+                <div class="text-[10px] font-bold tracking-wider text-zinc-400 dark:text-zinc-500 mb-2">分类导航</div>
+                <div id="mobile-series-nav" class="flex flex-wrap gap-2"></div>
             </div>
         </div>
     </nav>
 
     <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10">
         
-        <div id="home-view" class="space-y-8">
+        <!-- 首页：手机端顺序为 轮播图 → 文章检索 → 文章列表 → 热门文章；电脑端恢复左右两栏（左轮播+文章，右检索+热门） -->
+        <div id="home-view" class="grid grid-cols-1 lg:grid-cols-4 gap-8">
 
-            <!-- 轮播图（后台「站点全局配置 → 首页轮播图」开启后显示） -->
-            <div id="carousel-wrap" class="hidden relative rounded-2xl overflow-hidden border border-zinc-100 dark:border-zinc-700 shadow-sm bg-white dark:bg-zinc-800">
-                <div id="carousel-track" class="relative w-full aspect-[16/7] sm:aspect-[16/6] bg-zinc-100 dark:bg-zinc-900"></div>
-                <button onclick="carouselStep(-1)" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/35 hover:bg-black/55 text-white flex items-center justify-center transition-colors" aria-label="上一张">‹</button>
-                <button onclick="carouselStep(1)" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/35 hover:bg-black/55 text-white flex items-center justify-center transition-colors" aria-label="下一张">›</button>
-                <div id="carousel-dots" class="absolute bottom-3 left-0 right-0 flex items-center justify-center gap-1.5"></div>
-            </div>
+            <div class="lg:col-span-3 space-y-6">
+                <!-- 轮播图（后台「站点全局配置 → 首页轮播图」开启后显示，只显示图片，点击跳转） -->
+                <div id="carousel-wrap" class="hidden relative rounded-2xl overflow-hidden border border-zinc-100 dark:border-zinc-700 shadow-sm bg-white dark:bg-zinc-800">
+                    <div id="carousel-track" class="relative w-full aspect-[16/7] sm:aspect-[16/6] bg-zinc-100 dark:bg-zinc-900"></div>
+                    <button onclick="carouselStep(-1)" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/35 hover:bg-black/55 text-white flex items-center justify-center transition-colors z-10" aria-label="上一张">‹</button>
+                    <button onclick="carouselStep(1)" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/35 hover:bg-black/55 text-white flex items-center justify-center transition-colors z-10" aria-label="下一张">›</button>
+                    <div id="carousel-dots" class="absolute bottom-3 left-0 right-0 flex items-center justify-center gap-1.5 z-10"></div>
+                </div>
 
-            <!-- 文章检索 -->
-            <div class="bg-white dark:bg-zinc-800 p-5 sm:p-6 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm">
-                <h1 id="site-title-display" class="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">正在加载...</h1>
-                <p id="site-subtitle-display" class="text-zinc-500 dark:text-zinc-400 text-xs mt-1.5 leading-relaxed"></p>
-                <div class="relative mt-4">
-                    <input type="text" id="search-input" onkeydown="handleSearch(event)" class="w-full border border-zinc-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 rounded-xl pl-4 pr-12 py-3 text-sm focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 focus:outline-none transition-all" placeholder="搜索标题 / 摘要 / 正文内容...">
-                    <button onclick="triggerSearch()" class="absolute right-2 top-1.5 w-10 h-10 rounded-lg bg-zinc-900 dark:bg-amber-600 text-white text-sm flex items-center justify-center hover:opacity-90 transition-opacity" aria-label="搜索">🔍</button>
+                <!-- 手机端文章检索（电脑端在右侧栏） -->
+                <div class="lg:hidden bg-white dark:bg-zinc-800 p-5 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm">
+                    <div class="relative">
+                        <input type="text" id="search-input" oninput="syncSearchInputs('mobile')" onkeydown="handleSearch(event)" class="w-full border border-zinc-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 rounded-xl pl-4 pr-12 py-3 text-sm focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 focus:outline-none transition-all" placeholder="搜索标题 / 摘要 / 正文内容...">
+                        <button onclick="triggerSearch()" class="absolute right-2 top-1.5 w-10 h-10 rounded-lg bg-zinc-900 dark:bg-amber-600 text-white text-sm flex items-center justify-center hover:opacity-90 transition-opacity" aria-label="搜索">🔍</button>
+                    </div>
+                </div>
+
+                <!-- 博客文章 -->
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-sm font-bold tracking-wide text-zinc-700 dark:text-zinc-200">最新文章</h2>
+                        <span id="posts-count-label" class="text-[11px] text-zinc-400 dark:text-zinc-500"></span>
+                    </div>
+                    <div id="posts-list-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6"></div>
+                    <div id="pagination-container" class="flex justify-center items-center gap-1.5 pt-10"></div>
                 </div>
             </div>
 
-            <!-- 博客文章 -->
-            <div>
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-sm font-bold tracking-wide text-zinc-700 dark:text-zinc-200">最新文章</h2>
-                    <span id="posts-count-label" class="text-[11px] text-zinc-400 dark:text-zinc-500"></span>
+            <div class="space-y-6">
+                <!-- 电脑端文章检索（恢复电脑网页端原样式：右侧栏） -->
+                <div class="hidden lg:block bg-white dark:bg-zinc-800 p-5 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">文章检索</h3>
+                    <div class="relative">
+                        <input type="text" id="search-input-desktop" oninput="syncSearchInputs('desktop')" onkeydown="handleSearch(event)" class="w-full border border-zinc-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 rounded-xl pl-4 pr-10 py-2.5 text-xs focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 focus:outline-none transition-all" placeholder="搜索标题 / 摘要 / 正文内容...">
+                        <button onclick="triggerSearch()" class="absolute right-3.5 top-2.5 text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300 text-xs" aria-label="搜索">🔍</button>
+                    </div>
                 </div>
-                <div id="posts-list-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
-                <div id="pagination-container" class="flex justify-center items-center gap-1.5 pt-10"></div>
-            </div>
 
-            <!-- 热门文章 -->
-            <div class="bg-white dark:bg-zinc-800 p-5 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm space-y-4">
-                <div class="border-b border-zinc-100 dark:border-zinc-700 pb-2 flex items-center justify-between">
-                    <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">🔥 热门文章</h3>
-                    <span id="popular-top-badge" class="text-[10px] bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded font-bold">TOP 5</span>
+                <!-- 热门文章 -->
+                <div class="bg-white dark:bg-zinc-800 p-5 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm space-y-4">
+                    <div class="border-b border-zinc-100 dark:border-zinc-700 pb-2 flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">🔥 热门文章</h3>
+                        <span id="popular-top-badge" class="text-[10px] bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded font-bold">TOP 5</span>
+                    </div>
+                    <div id="popular-posts-container" class="space-y-3"></div>
                 </div>
-                <div id="popular-posts-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
             </div>
         </div>
 
@@ -318,8 +337,6 @@
 
                 document.title = title;
                 document.getElementById('nav-site-title').innerText = title;
-                document.getElementById('site-title-display').innerText = title;
-                document.getElementById('site-subtitle-display').innerText = subtitle;
                 
                 const badge = document.getElementById('popular-top-badge');
                 if (badge) badge.innerText = `TOP ${globalPopularLimit}`;
@@ -367,22 +384,6 @@
                     `;
                 });
             }
-
-            const mobileWrap = document.getElementById('mobile-extra-links-wrap');
-            const mobileList = document.getElementById('mobile-extra-links');
-            if (mobileWrap && mobileList) {
-                if (linksArray.length > 0) {
-                    mobileWrap.classList.remove('hidden');
-                    mobileList.innerHTML = '';
-                    linksArray.forEach(item => {
-                        mobileList.innerHTML += `
-                            <a href="${escapeHtml(item.url)}" target="_blank" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">${escapeHtml(item.name)}</a>
-                        `;
-                    });
-                } else {
-                    mobileWrap.classList.add('hidden');
-                }
-            }
         }
 
         // 父分类（大系列）导航：桌面端显示在导航栏，手机端收起在右上角汉堡菜单里
@@ -406,7 +407,7 @@
 
                 const mobileNav = document.getElementById('mobile-series-nav');
                 if (mobileNav) {
-                    mobileNav.innerHTML = `<a href="#/" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 dark:bg-amber-600 text-white">全部文章</a>`;
+                    mobileNav.innerHTML = '';
                     finalSeriesList.forEach(series => {
                         const isSelected = currentFilterSeries === series;
                         mobileNav.innerHTML += `
@@ -446,8 +447,31 @@
             }
         }
 
+        function syncSearchInputs(source) {
+            const mobile = document.getElementById('search-input');
+            const desktop = document.getElementById('search-input-desktop');
+            if (!mobile || !desktop) return;
+            if (source === 'desktop') mobile.value = desktop.value;
+            else desktop.value = mobile.value;
+        }
+
+        function getSearchValue() {
+            const mobile = document.getElementById('search-input');
+            const desktop = document.getElementById('search-input-desktop');
+            const mv = mobile ? mobile.value.trim() : '';
+            const dv = desktop ? desktop.value.trim() : '';
+            return mv || dv;
+        }
+
+        function clearSearchInputs() {
+            const mobile = document.getElementById('search-input');
+            const desktop = document.getElementById('search-input-desktop');
+            if (mobile) mobile.value = '';
+            if (desktop) desktop.value = '';
+        }
+
         async function triggerSearch() {
-            currentSearchQuery = document.getElementById('search-input').value.trim();
+            currentSearchQuery = getSearchValue();
             currentPageNum = 1;
             await fetchPostsAndRender(1);
         }
@@ -456,8 +480,7 @@
             currentFilterSeries = "";    
             currentFilterCategory = "";  
             currentSearchQuery = "";     
-            const sInput = document.getElementById('search-input');
-            if (sInput) sInput.value = "";
+            clearSearchInputs();
 
             await fetchNavMeta();        
             renderCategoryFilters();     
@@ -475,8 +498,7 @@
             currentFilterSeries = seriesName; 
             currentFilterCategory = "";       
             currentSearchQuery = "";
-            const sInput = document.getElementById('search-input');
-            if (sInput) sInput.value = "";
+            clearSearchInputs();
 
             await fetchNavMeta();             
             renderCategoryFilters();          
@@ -1131,16 +1153,18 @@
             carouselIndex = Math.min(carouselIndex, items.length - 1);
             if (carouselIndex < 0) carouselIndex = 0;
 
+            // 只显示图片，不再叠加文字标题；配置了链接时点击轮播跳转，未配置链接时仅展示图片
             track.innerHTML = items.map((item, i) => {
-                const title = escapeHtml(item.title || '');
-                const img = `<img src="${escapeHtml(item.image)}" alt="${title}" class="w-full h-full object-cover">`;
-                const caption = title
-                    ? `<div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-5 py-4"><div class="text-white text-sm sm:text-base font-bold line-clamp-2">${title}</div></div>`
-                    : '';
-                const href = carouselLinkTarget(item.link || '');
+                // 兼容旧配置：早期两列写法可能把网址存进了 title，这里自动当作跳转链接使用
+                const title = String(item.title || '').trim();
+                const legacyLink = /^(?:https?:\/\/|#|\/(?!\/)|\.\/)/i.test(title) ? title : '';
+                const alt = escapeHtml(legacyLink || !title ? '轮播图' : title);
+                const img = `<img src="${escapeHtml(item.image)}" alt="${alt}" class="w-full h-full object-cover" onerror="this.closest('.carousel-slide').style.display='none'">`;
+                const href = carouselLinkTarget(item.link || legacyLink || '');
+                const linkAttrs = /^https?:\/\//i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : '';
                 return href
-                    ? `<a href="${escapeHtml(href)}" class="carousel-slide absolute inset-0 block transition-opacity duration-500 ${i === carouselIndex ? 'opacity-100' : 'opacity-0 pointer-events-none'}">${img}${caption}</a>`
-                    : `<div class="carousel-slide absolute inset-0 transition-opacity duration-500 ${i === carouselIndex ? 'opacity-100' : 'opacity-0 pointer-events-none'}">${img}${caption}</div>`;
+                    ? `<a href="${escapeHtml(href)}"${linkAttrs} class="carousel-slide absolute inset-0 block transition-opacity duration-500 ${i === carouselIndex ? 'opacity-100' : 'opacity-0 pointer-events-none'}">${img}</a>`
+                    : `<div class="carousel-slide absolute inset-0 transition-opacity duration-500 ${i === carouselIndex ? 'opacity-100' : 'opacity-0 pointer-events-none'}">${img}</div>`;
             }).join('');
 
             if (dots) {

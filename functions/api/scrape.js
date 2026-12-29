@@ -19,6 +19,11 @@ const NOISE_WORDS = new Set([
   // 代码高亮 / 终端输出 / 目录 / 跳过导航等容器
   'highlight', 'highlighted', 'language', 'terminal', 'console', 'shell', 'cmd', 'cli', 'output',
   'toc', 'tabs', 'tabpanel', 'skiplink', 'skip',
+  // 常见站点 UI/代码组件容器（只移除明确的按钮/代码外壳，避免误删正文卡片或提示块）
+  'codeblock', 'codegroup', 'codetab', 'copybutton', 'copybtn', 'copy',
+  'actionbar', 'actions', 'buttons', 'fileheader', 'tablist',
+  // 文章头部/尾部的元信息容器
+  'meta', 'byline', 'author',
 ]);
 
 function isNoisyAttrs(attrs) {
@@ -93,6 +98,66 @@ function isContentImage(src, width, height) {
   if (w && w < 120) return false;
   if (h && h < 90) return false;
   return true;
+}
+
+// 正文末尾常见的推荐/导航/版权等区块标题：命中后连同其后的列表一起截断
+const TAIL_SECTION_HEADING = /^(?:#{1,6}\s*)?(?:相关阅读|相关文章|相关推荐|推荐阅读|延伸阅读|往期推荐|往期回顾|往年回顾|历史文章|更多文章|更多内容|推荐内容|猜你喜欢|热门推荐|热门文章|最新文章|上一篇|下一篇|版权声明|免责声明|版权信息|本文链接|原文链接|永久链接|分享到|分享至|扫码关注|关注我们|返回顶部|标签|文章标签)(?:[\s:：].*)?$/i;
+
+// 末尾常见的按钮、导航、版权、二维码等噪音行
+const TAIL_NOISE_LINE = /^(?:#{1,6}\s*)?(?:复制代码|复制|拷贝|Copy code|Copy|全屏|展开|折叠|收起|显示全部|查看源码|返回顶部|阅读原文|分享到|分享至|扫码关注|长按识别二维码|关注我们|版权声明|免责声明|版权信息|本文链接|原文链接|永久链接|转载请注明|本文来自|本文首发|本文转自|文章转自|上一篇|下一篇)(?:[\s:：].*)?$/i;
+
+function tailPlainText(line) {
+  const t = line.trim().replace(/^>+\s*/, "");
+  const linkOnly = t.match(/^\[([^\]]+)\]\([^)]+\)$/);
+  return (linkOnly ? linkOnly[1] : t)
+    .replace(/^[←→⇐⇒↑⇧\s]+|[←→⇐⇒↑⇧\s]+$/g, "")
+    .trim();
+}
+
+function isTailNoiseLine(line) {
+  const t = line.trim();
+  if (!t) return true;
+  const plain = tailPlainText(t);
+  if (!plain) return true;
+  if (TAIL_SECTION_HEADING.test(plain) || TAIL_NOISE_LINE.test(plain)) return true;
+  if (/^[-*_]{3,}$/.test(plain)) return true;
+  if (/^\d*[（(]?(?:全文完|全文结束|完)[）)]?$/.test(plain)) return true;
+  if (/^本文(?:共|约)?\s*\d+\s*(?:字|分钟)/.test(plain)) return true;
+  if (/^(?:本文来自|本文首发|本文转自|文章转自|本文由|转载请注明|版权归|如有侵权|如需转载请)/.test(plain)) return true;
+  if (/^(?:扫描?二维码|长按(?:识别)?二维码|微信扫一扫|关注(?:微信)?公众号|点击关注|点击在看|点个?赞|分享给朋友)/.test(plain)) return true;
+  if (/^(?:点击)?(?:阅读原文|关注我们|返回顶部)/.test(plain)) return true;
+  // 客户端 / 公众号推广、点赞充电等站点 UI 片段
+  if (/^(?:下载|打开|安装|关注|扫描|长按).{0,20}(?:客户端|APP|App|app|公众号|小程序|微博|视频号)/.test(plain)) return true;
+  if (/\d+\s*(?:位|人)\s*(?:派友|读者|用户|网友|朋友)?\s*已?\s*(?:充电|点赞|收藏|订阅|关注|购买|看过|阅读|评论)/.test(plain)) return true;
+  if (/^(?:已|有)?\s*\d+\s*(?:人|位)?\s*(?:点赞|充电|收藏|评论|读过|阅读)/.test(plain)) return true;
+  // 作者/编辑/责编等署名行（短行）
+  if (plain.length <= 20 && /(?:作者|编辑|译者|责编|审校|校对|编审)$/.test(plain)) return true;
+  // 引用块形式的推广语（客户端 / 公众号 / 正版软件等）
+  if (/^>/.test(t) && /(客户端|公众号|微信|微博|APP|App|小程序|正版软件|为你呈现|为你推荐|扫码|关注)/.test(plain)) return true;
+  if (/^(?:点赞|收藏|在看|转发|分享|打赏)(?:[、,，\s].*)?$/.test(plain)) return true;
+  if (/^(?:欢迎|喜欢|觉得|码字不易|整理不易|创作不易)/.test(plain) && /(?:点赞|收藏|在看|转发|分享|关注|打赏)/.test(plain)) return true;
+  if (!/[\w\u4e00-\u9fa5]/.test(plain)) return true;
+  return false;
+}
+
+// 采集结果只保留正文：截掉末尾的“相关阅读 / 上一篇 / 版权声明”等整块尾巴，再清理尾行。
+function stripTailNoise(md) {
+  const lines = md.split("\n");
+  // 找到最后一个“相关阅读 / 往年回顾 / 上一篇 / 版权声明”等尾巴区块标题，从那里整块截断
+  let cut = -1;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const t = lines[i].trim();
+    if (!t) continue;
+    if (TAIL_SECTION_HEADING.test(tailPlainText(t)) && i >= 2) {
+      cut = i;
+      break;
+    }
+  }
+  if (cut >= 0) lines.length = cut;
+  while (lines.length > 0 && isTailNoiseLine(lines[lines.length - 1])) {
+    lines.pop();
+  }
+  return lines.join("\n");
 }
 
 function absolutize(url, base) {
@@ -177,13 +242,54 @@ function htmlToMarkdown(html, baseUrl, images) {
   s = s.replace(/^\s*(复制代码|复制|Copy code|Copy)\s*$/gim, "");
   // 修复因移除代码块留下的悬空句号，并去掉只剩文件名/标点的无意义行
   s = s.replace(/[ \t]+\.(?=\s|$)/g, ".");
+
+  // 单独成行的代码语言名（如 shell、bash、json、yaml、powershell、cmd 等）
+  const LANG_LINE = /^(shell|bash|sh|zsh|fish|powershell|pwsh|cmd|batch|json|jsonc|json5|yaml|yml|toml|ini|conf|config|javascript|typescript|js|ts|jsx|tsx|python|py|java|c|cpp|c\+\+|c#|csharp|go|rust|php|ruby|swift|kotlin|sql|html|xml|css|scss|sass|less|markdown|md|dockerfile|docker|makefile|text|txt|plaintext|plain|console|terminal)$/i;
+  // 常见“复制代码/全屏/展开/折叠/查看源码”按钮文字
+  const BUTTON_LINE = /^(复制代码|复制|拷贝|全屏|展开|折叠|收起|显示全部|查看源码|Copy code|Copy|Expand|Collapse|Show more|Read more|Toggle( .*)?)$/i;
+  // 进度/时长/字数/发布时间信息行
+  const META_LINE = /^(阅读|预计阅读|字数|发布时间|发布于|更新于|更新日期|最后更新|编辑于|创建于|作者|来源|阅读量|点赞|收藏|分享|关注|扫码|本文链接|永久链接|原文链接)\s*[:：]?\s*\S*\s*$/;
+
   s = s.split("\n").filter(line => {
     const t = line.trim();
     if (!t) return true;
     if (/^[-*_]{2,}$/.test(t)) return false;
     if (/^[\w./-]+\.(js|ts|tsx|jsx|json|md|sh|bash|yaml|yml|toml|css|html|txt|env)$/i.test(t)) return false;
+    if (LANG_LINE.test(t)) return false;
+    if (BUTTON_LINE.test(t)) return false;
+    if (META_LINE.test(t)) return false;
+    // 只有标点/符号的行
+    if (!/[\w\u4e00-\u9fa5]/.test(t)) return false;
+    // 客户端/公众号推广、点赞充电、作者署名等站点 UI 行（正文中间出现也去掉）；
+    // 但“相关阅读/往年回顾”等尾巴区块标题保留，交给 stripTailNoise 从该标题处整块截断
+    if (isTailNoiseLine(t) && !TAIL_SECTION_HEADING.test(tailPlainText(t))) return false;
     return true;
   }).join("\n");
+
+  // 去掉正文开头孤立的短行（例如作者昵称/个性签名），从第一个标题/图片/长段落开始保留
+  const headLines = s.split("\n");
+  let headIdx = 0;
+  while (headIdx < headLines.length) {
+    const t = headLines[headIdx].trim();
+    if (!t) { headIdx += 1; continue; }
+    if (/^(?:#|!|>|[-*+]\s|\d+[.)]\s)/.test(t)) break;
+    if (t.length > 32) break;
+    headIdx += 1;
+  }
+  if (headIdx > 0) s = headLines.slice(headIdx).join("\n");
+  s = stripTailNoise(s);
+
+  // 去除整篇里反复出现的重复行（例如站点在正文里重复插入的作者卡片/推广语）
+  const seenLines = new Set();
+  s = s.split("\n").filter(line => {
+    const t = line.trim();
+    if (!t) return true;
+    if (t.length < 4) return true;
+    if (seenLines.has(t)) return false;
+    seenLines.add(t);
+    return true;
+  }).join("\n");
+
   s = s.replace(/\n{3,}/g, "\n\n");
   return s.trim();
 }
@@ -227,8 +333,15 @@ export async function onRequestPost(context) {
       (html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i) || [])[1] ||
       "";
     let title = decodeEntities(titleRaw).replace(/\s+/g, " ").trim();
-    // 去掉标题里的站点名尾巴，如 “xxx - 某某博客”
-    title = title.replace(/\s*[-_|–—]\s*[^-_|–—]{1,30}$/u, (m) => (/^[\s]*[-_|–—]\s*(首页|官网|博客|网站)?\s*$/u.test(m) ? m : "")) || title;
+    const siteName = decodeEntities(
+      (html.match(/<meta[^>]+property\s*=\s*["']og:site_name["'][^>]*content\s*=\s*["']([^"']+)["']/i) || [])[1] || ""
+    ).replace(/\s+/g, " ").trim();
+    if (siteName) {
+      const escaped = siteName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      title = title.replace(new RegExp(`\\s*[-_|–—|·]\\s*${escaped}$`), "").trim();
+    }
+    // 去掉标题里常见的“- 博客 / - 官网 / - 首页”等后缀
+    title = title.replace(/\s*[-_|–—]\s*(首页|官网|博客|网站|Home|Blog|Official Site)\s*$/iu, "").trim();
 
     const mainHtml = stripNoisyBlocks(pickMainHtml(html));
     const images = [];
