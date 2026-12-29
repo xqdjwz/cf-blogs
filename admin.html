@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
-    <title>blogs.xqdj.qzz.io - 后台控制面板</title>
+    <title>Folio 管理后台</title>
     <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
@@ -33,7 +33,7 @@
                 <div class="w-14 h-14 bg-amber-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-amber-500/20">
                     <span class="text-2xl">👤</span>
                 </div>
-                <h2 class="text-xl font-bold tracking-tight text-zinc-900">Blogs 奶油管理后台</h2>
+                <h2 class="text-xl font-bold tracking-tight text-zinc-900">Folio 管理后台</h2>
                 <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">请输入您在 D1 数据库中配置的管理密码解锁系统</p>
             </div>
             <div class="space-y-4">
@@ -70,6 +70,9 @@
                     <button id="menu-btn-editor" onclick="switchTab('panel-editor')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 border border-transparent">
                         <span>✍️</span> <span class="tracking-wider">撰写新教程</span>
                     </button>
+                    <button id="menu-btn-collect" onclick="switchTab('panel-collect')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 border border-transparent">
+                        <span>📥</span> <span class="tracking-wider">文章采集</span>
+                    </button>
                     <button id="menu-btn-payments" onclick="switchTab('panel-payments')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 border border-transparent">
                         <span>💳</span> <span class="tracking-wider">支付设置</span>
                     </button>
@@ -103,7 +106,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
                     </svg>
                 </button>
-                <span id="mobile-brand-title" class="text-sm font-bold text-zinc-900">奶油控制台</span>
+                <span id="mobile-brand-title" class="text-sm font-bold text-zinc-900">Folio 控制台</span>
                 <div class="w-8 h-8 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-xs">👤</div>
             </div>
 
@@ -266,6 +269,56 @@
                         </div>
                     </div>
 
+                    <div id="panel-collect" class="admin-panel-content space-y-6 hidden">
+                        <div class="border-b border-zinc-100 pb-3">
+                            <h2 class="text-xl font-bold text-zinc-900 tracking-tight">文章采集</h2>
+                            <p class="text-xs text-zinc-400 mt-1">输入文章网址，自动提取标题、纯文本正文与正文图片（自动去除代码、广告、导航、评论等无关内容），可再编辑后发布</p>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-xl border border-zinc-100 shadow-sm space-y-4">
+                            <div class="flex flex-col sm:flex-row gap-3">
+                                <input type="text" id="collect-url" class="flex-grow border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="粘贴文章链接，例如 https://example.com/post/123">
+                                <button onclick="collectArticle()" id="collect-btn" class="bg-zinc-900 hover:bg-zinc-800 text-white px-5 py-2.5 rounded-lg text-xs font-semibold transition-all shadow-sm shrink-0">
+                                    📥 开始采集
+                                </button>
+                            </div>
+                            <p id="collect-status" class="text-xs text-zinc-400"></p>
+                        </div>
+
+                        <div id="collect-result" class="bg-white p-6 rounded-xl border border-zinc-100 shadow-sm space-y-4 hidden">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">文章标题</label>
+                                    <input type="text" id="collect-title" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">唯一 ID（留空则自动生成）</label>
+                                    <input type="text" id="collect-id" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="例如: my-new-post">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">文章摘要</label>
+                                    <input type="text" id="collect-summary" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">封面图 URL（可选，默认取正文第一张图）</label>
+                                    <input type="text" id="collect-cover" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all">
+                                </div>
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">正文内容（可编辑修改）</label>
+                                <textarea id="collect-content" rows="16" class="w-full border border-zinc-200 rounded-xl p-4 text-[16px] md:text-xs font-mono leading-relaxed focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all"></textarea>
+                                <span id="collect-images-info" class="text-[11px] text-zinc-400"></span>
+                            </div>
+                            <div class="flex justify-end gap-3 pt-2 border-t border-zinc-100">
+                                <button onclick="fillCollectedToEditor()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-lg text-xs font-semibold transition-all shadow-sm">
+                                    填入编辑器继续编辑 →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
                     <div id="panel-config" class="admin-panel-content space-y-6 hidden">
                         <div class="border-b border-zinc-100 pb-3">
                             <h2 class="text-xl font-bold text-zinc-900 tracking-tight">自定义站点全局配置与大系列文案</h2>
@@ -348,6 +401,19 @@
                                     <input type="text" id="config-notice-link" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="https://example.com">
                                 </div>
                                 <span class="text-[10px] text-zinc-400 block">访客点击“我知道了”后，同一通知内容不再重复弹出；修改内容后会重新弹出。</span>
+                            </div>
+
+                            <div class="pt-2 border-t border-zinc-100 space-y-3">
+                                <h3 class="text-sm font-bold text-zinc-900">🖼️ 首页轮播图</h3>
+                                <label class="flex items-center gap-2 text-xs font-semibold text-zinc-600">
+                                    <input type="checkbox" id="config-carousel-enabled" class="rounded border-zinc-300">
+                                    启用首页轮播图
+                                </label>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">轮播图列表（一行一个：图片链接, 标题, 跳转链接）</label>
+                                    <textarea id="config-carousel-items" rows="4" class="w-full border border-zinc-200 rounded-xl p-4 text-[16px] md:text-xs font-mono focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="https://图片地址.jpg, 轮播标题, https://example.com/page&#10;https://图片地址2.jpg, 轮播标题二, #/post/文章ID"></textarea>
+                                    <span class="text-[10px] text-zinc-400 block">标题和跳转链接可留空；链接支持完整网址或站内 #/post/文章ID。最多取前 10 条。</span>
+                                </div>
                             </div>
 
                             <div class="pt-2 border-t border-zinc-100">
@@ -770,6 +836,7 @@
                 'panel-dashboard': 'menu-btn-dashboard',
                 'panel-posts': 'menu-btn-posts',
                 'panel-editor': 'menu-btn-editor',
+                'panel-collect': 'menu-btn-collect',
                 'panel-payments': 'menu-btn-payments',
                 'panel-orders': 'menu-btn-orders',
                 'panel-config': 'menu-btn-config',
@@ -847,7 +914,7 @@
                 
                 R2_DOMAIN = data.site_r2_domain || "";
 
-                document.title = title + " - 后台控制面板";
+                document.title = title + " - Folio 管理后台";
 
                 const sidebarTitle = document.getElementById('sidebar-site-title');
                 if (sidebarTitle) {
@@ -898,6 +965,14 @@
                 document.getElementById('config-notice-title').value = data.site_notice_title || '站点通知';
                 document.getElementById('config-notice-content').value = data.site_notice_content || '';
                 document.getElementById('config-notice-link').value = data.site_notice_link || '';
+
+                document.getElementById('config-carousel-enabled').checked = data.site_carousel_enabled === '1';
+                let carouselItems = [];
+                try { carouselItems = JSON.parse(data.site_carousel_items || '[]'); } catch (e) { carouselItems = []; }
+                if (!Array.isArray(carouselItems)) carouselItems = [];
+                document.getElementById('config-carousel-items').value = carouselItems
+                    .map(item => [item.image || '', item.title || '', item.link || ''].join(', '))
+                    .join('\n');
 
                 document.getElementById('config-watermark-enabled').checked = data.watermark_enabled === '1';
                 document.getElementById('config-watermark-text').value = data.watermark_text || '';
@@ -1028,6 +1103,17 @@
             const site_notice_content = safeGetValue('config-notice-content').trim();
             const site_notice_link = safeGetValue('config-notice-link').trim();
 
+            const site_carousel_enabled = document.getElementById('config-carousel-enabled').checked;
+            const carouselLines = safeGetValue('config-carousel-items').split('\n').map(l => l.trim()).filter(Boolean);
+            const site_carousel_items = carouselLines.map(line => {
+                const parts = line.split(',');
+                return {
+                    image: parts[0] ? parts[0].trim() : '',
+                    title: parts[1] ? parts[1].trim() : '',
+                    link: parts[2] ? parts[2].trim() : '',
+                };
+            }).filter(item => item.image).slice(0, 10);
+
             const alipay_enabled = document.getElementById('config-alipay-enabled').checked;
             const alipay_app_id = safeGetValue('config-alipay-appid').trim();
             const alipay_private_key = safeGetValue('config-alipay-private-key').trim();
@@ -1100,6 +1186,8 @@
                         site_notice_title,
                         site_notice_content,
                         site_notice_link,
+                        site_carousel_enabled,
+                        site_carousel_items,
                         alipay_enabled,
                         alipay_app_id,
                         alipay_private_key,
@@ -1563,6 +1651,81 @@
         function cancelEdit() {
             startNewPost();
             switchTab('panel-posts');
+        }
+
+        // ---- 文章采集 ----
+        let collectedArticle = null;
+
+        async function collectArticle() {
+            const url = safeGetValue('collect-url').trim();
+            const statusEl = document.getElementById('collect-status');
+            const btn = document.getElementById('collect-btn');
+            const resultEl = document.getElementById('collect-result');
+            if (!url) { alert('请先粘贴文章链接'); return; }
+            if (!/^https?:\/\//i.test(url)) { alert('链接需要以 http:// 或 https:// 开头'); return; }
+            try {
+                if (btn) { btn.disabled = true; btn.innerText = '正在采集...'; }
+                if (statusEl) { statusEl.innerText = '正在抓取并解析页面，请稍候...'; statusEl.className = 'text-xs text-zinc-400'; }
+                if (resultEl) resultEl.classList.add('hidden');
+                const res = await adminFetch('./api/scrape', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                if (!res.ok) throw new Error(await res.text());
+                const data = await res.json();
+                collectedArticle = data;
+                document.getElementById('collect-title').value = data.title || '';
+                document.getElementById('collect-summary').value = data.summary || '';
+                document.getElementById('collect-cover').value = data.cover || '';
+                document.getElementById('collect-content').value = data.content || '';
+                document.getElementById('collect-id').value = '';
+                const imgs = Array.isArray(data.images) ? data.images : [];
+                document.getElementById('collect-images-info').innerText = `共提取正文约 ${data.length || 0} 字，图片 ${imgs.length} 张` + (imgs.length ? '（图片已以 Markdown 形式插入正文）' : '');
+                if (resultEl) resultEl.classList.remove('hidden');
+                if (statusEl) { statusEl.innerText = '✅ 采集完成，可修改标题/正文后填入编辑器'; statusEl.className = 'text-xs text-emerald-600'; }
+            } catch (e) {
+                if (statusEl) { statusEl.innerText = '❌ 采集失败：' + (e && e.message ? e.message : e); statusEl.className = 'text-xs text-red-500'; }
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = '📥 开始采集'; }
+            }
+        }
+
+        async function fillCollectedToEditor() {
+            if (!collectedArticle) { alert('请先采集文章'); return; }
+            if (!vditorInstance) { alert('编辑器还未加载完成，请稍候再试'); return; }
+            const title = safeGetValue('collect-title').trim();
+            const summary = safeGetValue('collect-summary').trim();
+            const cover = safeGetValue('collect-cover').trim();
+            const content = document.getElementById('collect-content').value;
+            let id = safeGetValue('collect-id').trim();
+            if (!title || !content) { alert('标题和正文不能为空'); return; }
+            const ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
+            if (!id || !ID_RE.test(id) || (window.allPosts || []).some(p => p.id === id)) {
+                id = generatePostId(title);
+            }
+
+            isEditing = false;
+            editorLoading = false;
+            const adminId = document.getElementById('admin-id');
+            if (adminId) { adminId.disabled = false; adminId.value = id; }
+            document.getElementById('admin-title').value = title;
+            document.getElementById('admin-summary').value = summary;
+            document.getElementById('admin-cover').value = cover;
+            document.getElementById('admin-weight').value = '0';
+            document.getElementById('admin-price').value = '0';
+            document.getElementById('admin-pinned').checked = false;
+            document.getElementById('admin-tags').value = '';
+            const adminSeries = document.getElementById('admin-series');
+            if (adminSeries) adminSeries.value = activeSeriesList[0] || '默认系列';
+            const adminCategory = document.getElementById('admin-category');
+            if (adminCategory) adminCategory.value = activeCategories[0] || '未分类';
+            document.getElementById('admin-status').value = 'draft';
+            document.getElementById('editor-title').innerText = '采集文章（请核对后发布）';
+            document.getElementById('publish-btn').innerText = '直接发布（瞬间生效）';
+
+            switchTab('panel-editor');
+            try { await vditorInstance.setValue(content); } catch (e) {}
         }
 
         // ---- 仪表盘统计 ----

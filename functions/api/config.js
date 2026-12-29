@@ -18,7 +18,8 @@ const PUBLIC_KEYS = [
   'site_title', 'site_subtitle', 'site_categories',
   'site_series', 'site_nav_links', 'site_layout_mode',
   'site_popular_limit', 'site_r2_domain', 'site_copyright',
-  'site_notice_enabled', 'site_notice_title', 'site_notice_content', 'site_notice_link'
+  'site_notice_enabled', 'site_notice_title', 'site_notice_content', 'site_notice_link',
+  'site_carousel_enabled', 'site_carousel_items'
 ];
 
 const ALL_CONFIG_KEYS = [...PUBLIC_KEYS, ...ADMIN_ONLY_KEYS];
@@ -72,6 +73,7 @@ export async function onRequest(context) {
         site_title, site_subtitle, site_categories, site_series, site_nav_links,
         site_layout_mode, site_popular_limit, site_r2_domain, site_copyright,
         site_notice_enabled, site_notice_title, site_notice_content, site_notice_link,
+        site_carousel_enabled, site_carousel_items,
 
         alipay_enabled, alipay_app_id, alipay_private_key, alipay_public_key, alipay_gateway,
 
@@ -102,6 +104,8 @@ export async function onRequest(context) {
         stmt.bind("site_notice_title", site_notice_title ? String(site_notice_title).trim().slice(0, 100) : "站点通知"),
         stmt.bind("site_notice_content", site_notice_content ? String(site_notice_content).trim().slice(0, 2000) : ""),
         stmt.bind("site_notice_link", site_notice_link ? String(site_notice_link).trim() : ""),
+        stmt.bind("site_carousel_enabled", site_carousel_enabled ? "1" : "0"),
+        stmt.bind("site_carousel_items", JSON.stringify(Array.isArray(site_carousel_items) ? site_carousel_items.slice(0, 10) : [])),
 
         stmt.bind("alipay_enabled", alipay_enabled ? "1" : "0"),
         stmt.bind("alipay_app_id", alipay_app_id ? String(alipay_app_id).trim() : ""),
