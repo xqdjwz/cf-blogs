@@ -78,6 +78,17 @@ export async function onRequestPost(context) {
       headers: { 'Content-Type': 'application/json' }
     });
   } catch (err) {
-    return new Response(err.message, { status: 500 });
+    let dbg = "";
+    try {
+      const keys = Object.keys(env || {});
+      const desc = keys.map(k => {
+        const v = env[k];
+        const t = v === null ? "null" : typeof v;
+        const props = (v && (t === "object" || t === "function")) ? ["put","get","delete","list","head","prepare","fetch","createMultipartUpload"].filter(m => typeof v[m] === "function").join("/") : "";
+        return `${k}:${t}${props ? "[" + props + "]" : ""}`;
+      }).join(", ");
+      dbg = ` | env: ${desc}`;
+    } catch (e) {}
+    return new Response(err.message + dbg, { status: 500 });
   }
 }
