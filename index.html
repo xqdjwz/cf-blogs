@@ -21,7 +21,6 @@
             }
         }
     </script>
-    <script src="./theme.js"></script>
     <style>
         html { scroll-behavior: smooth; }
         body { background-color: #f7f9fb; transition: background-color 0.3s ease; }
@@ -49,7 +48,6 @@
         html.dark .download-card-btn { background: #f4f4f5; color: #18181b !important; }
         html.dark body { background-color: #0a0a0c; }
     </style>
-    <link rel="stylesheet" href="./theme.css">
 </head>
 <body class="text-zinc-800 dark:text-zinc-200 min-h-screen flex flex-col antialiased">
 
@@ -214,20 +212,9 @@
             <span id="theme-icon-moon" class="hidden">🌙</span>
         </button>
 
-        <!-- 主题配色切换按钮：打开配色面板（默认经典琥珀 / 极光紫 / 松石青） -->
-        <button id="palette-toggle-btn" onclick="toggleThemePanel(event)" class="w-9 h-9 md:w-11 md:h-11 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 shadow-lg flex items-center justify-center text-base md:text-lg hover:scale-105 active:scale-95 transition-all" title="切换主题配色">
-            🎨
-        </button>
-
         <button id="scroll-bottom-btn" onclick="scrollToBottomPage()" class="w-9 h-9 md:w-11 md:h-11 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 shadow-lg flex items-center justify-center text-sm md:text-base text-zinc-600 dark:text-zinc-300 hover:scale-105 active:scale-95 transition-all" title="滚动到底部">
             ⬇️
         </button>
-    </div>
-
-    <!-- 主题配色面板 -->
-    <div id="theme-panel" class="hidden fixed z-50 right-14 md:right-20 top-1/2 -translate-y-1/2 w-44 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl shadow-xl p-2.5">
-        <div class="text-[10px] font-bold tracking-wider text-zinc-400 dark:text-zinc-500 px-1.5 pb-1.5">🎨 主题配色</div>
-        <div data-theme-switcher="list"></div>
     </div>
 
     <footer class="bg-white dark:bg-zinc-900 border-t border-zinc-100 dark:border-zinc-800 py-10 mt-auto text-xs text-zinc-400 dark:text-zinc-500 tracking-wide">
