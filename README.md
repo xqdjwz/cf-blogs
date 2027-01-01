@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="./assets/logo.svg" width="120" alt="cf-blogs" />
+<img src="./assets/avatar.png" width="120" alt="Eyes Blog" />
 
-# 无服务器个人博客系统
+# Eyes Blog
 
-基于 **Cloudflare Pages + D1 + R2** 的轻量个人博客 · 零服务器 · 免费额度即可跑
+无服务器个人博客系统 · 基于 **Cloudflare Pages + D1 + R2** 的轻量个人博客 · 零服务器 · 免费额度即可跑
 
-[![Stars](https://img.shields.io/github/stars/xqdjwz/cf-blogs?style=flat-square&logo=github&label=Stars)](https://github.com/xqdjwz/cf-blogs/stargazers)
-[![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
+[![Stars](https://img.shields.io/github/stars/xqdjwz/eyes-blog?style=flat-square&logo=github&label=Stars)](https://github.com/xqdjwz/eyes-blog/stargazers)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](./LICENSE)
 [![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-f38020?style=flat-square&logo=cloudflare&logoColor=white)](https://pages.cloudflare.com/)
 [![D1](https://img.shields.io/badge/数据库-D1-2f6f9f?style=flat-square)](https://developers.cloudflare.com/d1/)
 [![R2](https://img.shields.io/badge/对象存储-R2-00a8a8?style=flat-square)](https://developers.cloudflare.com/r2/)
@@ -101,7 +101,7 @@ A：站点标题、版权、分类等都在后台「站点全局配置」里在�
 
 ## 📜 License
 
-[MIT](./LICENSE)
+[GPL-3.0](./LICENSE)
 
 ---
 

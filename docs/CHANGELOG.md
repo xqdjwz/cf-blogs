@@ -501,9 +501,9 @@ Cloudflare Pages Functions 运行在 edge runtime（V8 isolate），**没有 `no
 
 ---
 
-## 🧩 第九轮更新：后台改名 Folio / 文章采集 / 首页结构重做 / 轮播图
+## 🧩 第九轮更新：后台改名 Eyes Blog / 文章采集 / 首页结构重做 / 轮播图
 
-1. **后台改名**：登录页标题、「奶油管理后台」「奶油控制台」等旧名称统一改为 **Folio 管理后台 / Folio 控制台**；后台页面标题为「站点名 - Folio 管理后台」；前台封面缺省占位文字由 `BLOGS` 改为 `FOLIO`。
+1. **后台改名**：登录页标题、「奶油管理后台」「奶油控制台」等旧名称统一改为 **Eyes Blog 管理后台 / Eyes Blog 控制台**；后台页面标题为「站点名 - Eyes Blog 管理后台」；前台封面缺省占位文字由 `BLOGS` 改为 `EYES BLOG`。
 2. **文章采集**：新增 `functions/api/scrape.js`（管理员鉴权，`POST /api/scrape` body `{ url }`）与后台一级菜单「📥 文章采集」。
    - 抓取目标页面后自动定位正文区域（`<article>` / content 容器 / `<main>` / `<body>`），移除脚本、样式、`<pre>/<code>` 代码块、导航、页眉页脚、侧栏、广告、分享、评论、目录、标签、分页、图标等干扰内容。
    - 输出只含标题、段落、列表、引用与图片的纯文本 Markdown；图片过滤掉 icon/logo/avatar/spacer/二维码等无用图，仅保留正文图片，并收集为封面候选。
@@ -551,3 +551,12 @@ Cloudflare Pages Functions 运行在 edge runtime（V8 isolate），**没有 `no
 3. **文章采集重写正文识别**：改用轻量 DOM 解析器（支持嵌套标签配对）定位正文容器（`wp-posts-content`、`entry-content`、`article-content` 等），自动排除评论、侧栏、导航、页头页脚、Vue 模板节点（带 `v-if`/`v-for`/`@click`/`:class` 等指令的元素）和未渲染的 `{{ ... }}` 变量，避免出现 `prices.total_discount_price">`、`已售{{ sales_count }}` 之类的模板垃圾；标题末尾的站点名（如 `| 卓创源码网`）也会自动去掉。
 4. **正文没有图片时只取一张主图**：例如商品页轮播图库有 8 张，但正文容器里没有图，采集结果只保留页面第一张主图（并转存 R2），不再把轮播图库全部抓进来；标题层级保持原文（h3/h4 不再被整体降级）。
 5. **文章 ID 改为纯数字**：新文章/采集文章统一使用纯数字 ID（`#/post/3`、`#/post/4`…），按现有纯数字 ID 最大值递增；采集完成后 ID 输入框自动填入下一个数字 ID，手动填写的非数字 ID 也会自动换成数字 ID。已有旧文章（如 `1`、`2`、`v1-0-3`、`10-5-pc-1`）的 ID 保持不变，编辑旧文章不会改动 ID。
+
+
+---
+
+## 🧩 第十三轮更新：品牌统一为 Eyes Blog / 头像图标 / GitHub 信息统一
+
+1. **Folio 改为 Eyes Blog**：后台登录页、侧栏、手机端控制台、页面标题、相册/封面缺省占位文字全部统一为 **Eyes Blog**（`EYES BLOG`）。
+2. **博客头像与图标**：新增 `assets/avatar.png`（512×512 头像）、`favicon.png`（192×192 站点图标）、`apple-touch-icon.png`（180×180）；前台导航栏、后台登录页、后台侧栏与手机端顶栏、隐私政策/免责声明/站点地图页导航统一显示该头像，所有页面加上 favicon / apple-touch-icon。
+3. **GitHub 信息统一**：README 头部 Logo 换为头像、标题改为 **Eyes Blog**、协议徽章与 License 段落由 MIT 修正为 GPL-3.0（与仓库 LICENSE 一致）；仓库名称改为 `eyes-blog`，README 中的 Star 链接同步更新。

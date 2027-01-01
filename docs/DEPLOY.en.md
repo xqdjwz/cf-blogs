@@ -1,6 +1,6 @@
 # English Deployment Guide
 
-Deploy **cf-blogs** on Cloudflare Pages in 3 steps — no server, no command line, no manual SQL.
+Deploy **Eyes Blog** on Cloudflare Pages in 3 steps — no server, no command line, no manual SQL.
 
 ## 1. Fork this repository
 Click **Fork** at the top right of the GitHub page.
