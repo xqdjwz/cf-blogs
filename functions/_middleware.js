@@ -89,5 +89,16 @@ export async function onRequest(context) {
     }
   } catch (e) {}
 
-  return context.next();
+  const res = await context.next();
+  try {
+    const headers = new Headers(res.headers);
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    headers.set("X-Frame-Options", "SAMEORIGIN");
+    headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    headers.set("Content-Security-Policy", "frame-ancestors 'self'");
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+  } catch (e) {
+    return res;
+  }
 }

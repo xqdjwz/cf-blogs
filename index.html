@@ -6,11 +6,14 @@
     <title>Eyes Blog</title>
     <link rel="icon" type="image/png" href="./favicon.png">
     <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
     <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/11.1.1/marked.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -361,7 +364,8 @@
         function handleRouting() {
             const hash = window.location.hash;
             if (hash.startsWith('#/post/')) {
-                const postId = hash.replace('#/post/', '');
+                let postId = hash.replace('#/post/', '');
+                try { postId = decodeURIComponent(postId); } catch (e) {}
                 loadPost(postId);
             } else if (hash.startsWith('#/series/')) {
                 const seriesName = decodeURIComponent(hash.replace('#/series/', ''));
@@ -619,7 +623,7 @@
                     const safeSummary = escapeHtml(post.summary);
                     const safeDate = escapeHtml(post.date);
                     const coverHtml = post.cover 
-                        ? `<img src="${escapeHtml(post.cover)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 rounded-t-2xl" alt="${safeTitle}">`
+                        ? `<img src="${escapeHtml(post.cover)}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 rounded-t-2xl" alt="${safeTitle}">`
                         : `<div class="w-full h-full bg-gradient-to-tr ${getGradient(index)} flex items-center justify-center text-white/10 font-bold text-3xl select-none rounded-t-2xl">EYES BLOG</div>`;
 
                     const summaryHtml = (globalLayoutMode !== 'simple')
@@ -639,13 +643,13 @@
                     container.innerHTML += `
                         <div class="group bg-white dark:bg-zinc-800 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 overflow-hidden flex flex-col justify-between">
                             <div>
-                                <a href="#/post/${post.id}" class="block aspect-video w-full overflow-hidden relative bg-zinc-50 dark:bg-zinc-900 rounded-t-2xl transform translate-z-0 isolate">
+                                <a href="#/post/${encodeURIComponent(post.id)}" class="block aspect-video w-full overflow-hidden relative bg-zinc-50 dark:bg-zinc-900 rounded-t-2xl transform translate-z-0 isolate">
                                     ${coverHtml}
                                     ${cornerBadge}
                                 </a>
                                 <div class="p-4 space-y-2">
                                     <h3 class="${titleClass}">
-                                        <a href="#/post/${post.id}" title="${safeTitle}">${safeTitle}</a>
+                                        <a href="#/post/${encodeURIComponent(post.id)}" title="${safeTitle}">${safeTitle}</a>
                                     </h3>
                                     ${summaryHtml}
                                     ${cardTagsHtml}
@@ -733,11 +737,11 @@
 
                 posts.forEach((post, index) => {
                     const thumbHtml = post.cover 
-                        ? `<img src="${escapeHtml(post.cover)}" class="w-full h-full object-cover rounded-md animate-fade-in" alt="">`
+                        ? `<img src="${escapeHtml(post.cover)}" loading="lazy" decoding="async" class="w-full h-full object-cover rounded-md animate-fade-in" alt="">`
                         : `<div class="w-full h-full bg-gradient-to-tr ${getGradient(index)} rounded-md"></div>`;
 
                     container.innerHTML += `
-                        <a href="#/post/${post.id}" class="flex items-center gap-3 p-1.5 hover:bg-zinc-50 dark:hover:bg-zinc-700/50 rounded-lg transition-colors group animate-fade-in">
+                        <a href="#/post/${encodeURIComponent(post.id)}" class="flex items-center gap-3 p-1.5 hover:bg-zinc-50 dark:hover:bg-zinc-700/50 rounded-lg transition-colors group animate-fade-in">
                             <div class="w-12 h-12 rounded-md overflow-hidden bg-zinc-100 dark:bg-zinc-700 shrink-0">
                                 ${thumbHtml}
                             </div>
@@ -838,6 +842,14 @@
                         : `<p class="text-zinc-400 dark:text-zinc-500 text-sm">本文为付费内容，支付后即可查看全文。</p>`;
                 }
                 postContent.innerHTML = bodyHtml;
+                // 图片与视频 iframe 懒加载，减少首屏请求、加快文章页加载
+                postContent.querySelectorAll('img').forEach(img => {
+                    if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
+                    img.setAttribute('decoding', 'async');
+                });
+                postContent.querySelectorAll('iframe').forEach(fr => {
+                    if (!fr.hasAttribute('loading')) fr.setAttribute('loading', 'lazy');
+                });
 
                 const dateEl = document.getElementById('post-date');
                 if (dateEl) dateEl.innerText = data.date || '';
@@ -876,7 +888,7 @@
 
         // ---- 广告位：首页搜索框下方 & 文章详情页右侧栏（按广告位 1 → 2 依次排列） ----
         function buildAdCardHtml(ad) {
-            const img = `<img src="${escapeHtml(ad.image)}" alt="广告" class="w-full h-auto object-cover rounded-xl" onerror="this.closest('.ad-card').style.display='none'">`;
+            const img = `<img src="${escapeHtml(ad.image)}" alt="广告" loading="lazy" decoding="async" class="w-full h-auto object-cover rounded-xl" onerror="this.closest('.ad-card').style.display='none'">`;
             const body = ad.link
                 ? `<a href="${escapeHtml(ad.link)}" target="_blank" rel="noopener noreferrer" class="block rounded-xl overflow-hidden bg-zinc-50 dark:bg-zinc-900">${img}</a>`
                 : `<div class="block rounded-xl overflow-hidden bg-zinc-50 dark:bg-zinc-900">${img}</div>`;
@@ -937,7 +949,7 @@
                     return;
                 }
                 container.innerHTML = posts.map((post, i) => `
-                    <a href="#/post/${post.id}" class="flex items-start gap-2.5 p-1.5 hover:bg-zinc-50 dark:hover:bg-zinc-700/50 rounded-lg transition-colors group">
+                    <a href="#/post/${encodeURIComponent(post.id)}" class="flex items-start gap-2.5 p-1.5 hover:bg-zinc-50 dark:hover:bg-zinc-700/50 rounded-lg transition-colors group">
                         <span class="w-5 h-5 rounded-full bg-amber-50 text-amber-600 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
                         <span class="min-w-0 flex-grow">
                             <span class="block text-xs font-bold text-zinc-800 dark:text-zinc-200 line-clamp-2 leading-snug group-hover:text-amber-500 transition-colors">${escapeHtml(post.title)}</span>
@@ -963,13 +975,13 @@
                 if (postId !== currentPostId) return; // 期间用户已切换到别的文章，丢弃过期结果
 
                 const prevHtml = data.prev
-                    ? `<a href="#/post/${data.prev.id}" class="group flex flex-col p-4 rounded-xl border border-zinc-100 dark:border-zinc-700 hover:border-amber-300 dark:hover:border-amber-700 transition-colors">
+                    ? `<a href="#/post/${encodeURIComponent(data.prev.id)}" class="group flex flex-col p-4 rounded-xl border border-zinc-100 dark:border-zinc-700 hover:border-amber-300 dark:hover:border-amber-700 transition-colors">
                            <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">← 上一篇</span>
                            <span class="text-sm font-semibold text-zinc-800 dark:text-zinc-200 line-clamp-1 group-hover:text-amber-500 transition-colors">${escapeHtml(data.prev.title)}</span>
                        </a>`
                     : `<div></div>`;
                 const nextHtml = data.next
-                    ? `<a href="#/post/${data.next.id}" class="group flex flex-col items-end text-right p-4 rounded-xl border border-zinc-100 dark:border-zinc-700 hover:border-amber-300 dark:hover:border-amber-700 transition-colors">
+                    ? `<a href="#/post/${encodeURIComponent(data.next.id)}" class="group flex flex-col items-end text-right p-4 rounded-xl border border-zinc-100 dark:border-zinc-700 hover:border-amber-300 dark:hover:border-amber-700 transition-colors">
                            <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-1">下一篇 →</span>
                            <span class="text-sm font-semibold text-zinc-800 dark:text-zinc-200 line-clamp-1 group-hover:text-amber-500 transition-colors">${escapeHtml(data.next.title)}</span>
                        </a>`
@@ -1317,7 +1329,7 @@
                 const title = String(item.title || '').trim();
                 const legacyLink = /^(?:https?:\/\/|#|\/(?!\/)|\.\/)/i.test(title) ? title : '';
                 const alt = escapeHtml(legacyLink || !title ? '轮播图' : title);
-                const img = `<img src="${escapeHtml(item.image)}" alt="${alt}" class="w-full h-full object-cover" onerror="this.closest('.carousel-slide').style.display='none'">`;
+                const img = `<img src="${escapeHtml(item.image)}" alt="${alt}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="w-full h-full object-cover" onerror="this.closest('.carousel-slide').style.display='none'">`;
                 const href = carouselLinkTarget(item.link || legacyLink || '');
                 const linkAttrs = /^https?:\/\//i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : '';
                 return href

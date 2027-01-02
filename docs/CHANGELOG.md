@@ -599,3 +599,16 @@ Cloudflare Pages Functions 运行在 edge runtime（V8 isolate），**没有 `no
 
 - 原因：`functions/api/_db.js` 的 `ensureSchema()` 把建表检查的 Promise 缓存在模块级变量 `schemaPromise` 中，后续请求直接复用了上一个请求创建的 Promise；Cloudflare Workers 开启 `handle_cross_request_promise_resolution` 后，跨请求 await 旧 Promise 会抛出该错误（仪表盘 `/api/stats`、以及中间件/`/api/views` 的访问统计写入都会受影响）。
 - 修复：不再缓存 Promise，只缓存「是否已检查过」的布尔标记 `schemaDone`；同一 isolate 首次请求执行一次建表/补字段，之后直接返回，每个请求内的异步操作都在自己的请求上下文中完成。
+
+
+---
+
+## 🧩 第十三轮更新：Typecho / WordPress 备份导入 / 安全加固 / 加载性能与图片懒加载
+
+1. **仪表盘顺序**：恢复为 统计卡片 → 近 30 天折线图 → 阅读量排行 + 最近订单 → 访问来源统计（放最下面）。
+2. **导入 Typecho / WordPress 备份**：新增 `functions/api/import.js`（管理员鉴权，`POST /api/import`）与后台「数据备份 → 📥 导入 Typecho / WordPress 博客备份」。
+   - 支持 **WordPress 导出 XML（WXR，后台「工具 → 导出」）**：只导入 `post` 类型文章（跳过页面/附件），读取标题、正文 HTML、摘要、发布日期、分类、标签、首图作为封面。
+   - 支持 **Typecho 数据库备份（.sql）**：解析 `typecho_contents` / `typecho_metas` / `typecho_relationships` 的 INSERT 语句，读取标题、正文、发布时间（东八区）、分类与标签，跳过页面和附件。
+   - 导入的文章自动分配纯数字 ID（接续现有最大数字 ID），已存在相同标题的文章自动跳过；可选择导入为「公开发布」或「隐藏草稿」；正文会移除 `<script>` 与 `on*` 事件属性。
+3. **安全加固**：中间件为所有响应加上 `X-Content-Type-Options: nosniff`、`Referrer-Policy`、`X-Frame-Options: SAMEORIGIN`、`Permissions-Policy`、`Content-Security-Policy: frame-ancestors 'self'`；文章采集接口禁止抓取本机/内网/云元数据地址；上传接口限制文件扩展名格式；前台文章链接对文章 ID 做 URL 编码。
+4. **加载速度优化**：首页封面图、热门文章缩略图、广告图、轮播图（首张优先加载，其余懒加载）、文章正文图片与视频 iframe 全部启用 `loading="lazy"` / `decoding="async"`；`qrcodejs` 与 `highlight.js` 改为 `defer` 加载；新增 `preconnect` / `dns-prefetch` 加速 CDN 资源加载。

@@ -33,7 +33,8 @@ export async function onRequestPost(context) {
       return new Response("未检测到 R2 存储桶绑定：请在 Cloudflare Pages 项目 Settings → Bindings 中添加 R2 bucket binding（变量名推荐 MY_BUCKET，其他名称如 blog-images 也能自动识别），并重新部署后再上传图片。", { status: 500 });
     }
 
-    const fileExtension = file.name.split('.').pop();
+    const rawExt = String(file.name || '').split('.').pop() || '';
+    const fileExtension = (rawExt.toLowerCase().match(/^[a-z0-9]{1,8}$/) ? rawExt.toLowerCase() : 'png');
     const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${fileExtension}`;
 
     // 将图片流写入 R2 存储桶

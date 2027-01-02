@@ -595,6 +595,15 @@ export async function onRequestPost(context) {
     if (!url || !/^https?:\/\//i.test(String(url))) {
       return new Response("请填写以 http:// 或 https:// 开头的完整网址", { status: 400 });
     }
+    // 安全限制：禁止抓取本机 / 内网 / 云元数据等内网地址
+    let parsedUrl;
+    try { parsedUrl = new URL(url); } catch (e) { return new Response("网址格式不正确", { status: 400 }); }
+    const host = parsedUrl.hostname.toLowerCase();
+    if (host === "localhost" || host === "0.0.0.0" || host === "::1" || host.endsWith(".local") || host.endsWith(".internal") ||
+        /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host) || /^169\.254\./.test(host) ||
+        /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) || /^\[?::1\]?$/.test(host)) {
+      return new Response("不支持抓取内网或本机地址", { status: 400 });
+    }
 
     const res = await fetch(url, {
       headers: {
