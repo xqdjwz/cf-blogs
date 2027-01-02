@@ -41,7 +41,7 @@
     <div id="admin-login-view" class="fixed inset-0 bg-[#f7f9fb] flex items-center justify-center z-50 overflow-y-auto">
         <div class="max-w-md w-full mx-4 bg-white p-8 rounded-2xl border border-zinc-100 shadow-xl space-y-6">
             <div class="text-center">
-                <img src="./favicon.png" alt="Eyes Blog" class="w-16 h-16 rounded-2xl object-cover mx-auto mb-4 shadow-sm">
+                <img src="./favicon.png" alt="Eyes Blog" data-site-icon class="w-16 h-16 rounded-2xl object-cover mx-auto mb-4 shadow-sm">
                 <h2 class="text-xl font-bold tracking-tight text-zinc-900">Eyes Blog 管理后台</h2>
                 <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">请输入您在 D1 数据库中配置的管理密码解锁系统</p>
             </div>
@@ -61,7 +61,7 @@
             <div class="space-y-6">
                 <div class="flex flex-col border-b border-zinc-100 pb-5">
                     <div class="flex items-center space-x-2 mb-4">
-                        <img src="./favicon.png" alt="Eyes Blog" class="w-7 h-7 rounded-lg object-cover shrink-0">
+                        <img src="./favicon.png" alt="Eyes Blog" data-site-icon class="w-7 h-7 rounded-lg object-cover shrink-0">
                         <span id="sidebar-site-title" class="text-sm font-bold tracking-tight text-zinc-900 line-clamp-1">blogs.xqdj.qzz.io 后台</span>
                     </div>
                     <a href="./" target="_blank" class="w-full flex items-center justify-center space-x-2 px-3 py-2.5 rounded-lg text-xs font-semibold text-zinc-500 hover:text-zinc-900 bg-zinc-50 hover:bg-zinc-100 transition-all border border-zinc-200/60">
@@ -116,7 +116,7 @@
                     </svg>
                 </button>
                 <span id="mobile-brand-title" class="text-sm font-bold text-zinc-900">Eyes Blog 控制台</span>
-                <img src="./favicon.png" alt="Eyes Blog" class="w-8 h-8 rounded-lg object-cover">
+                <img src="./favicon.png" alt="Eyes Blog" data-site-icon class="w-8 h-8 rounded-lg object-cover">
             </div>
 
             <div class="flex-grow p-4 sm:p-6 lg:p-8 overflow-y-auto h-full">
@@ -339,6 +339,18 @@
                                 <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">R2 存储桶公网访问域名</label>
                                 <input type="text" id="config-r2-domain" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="例如: https://blogsr2.xqdj.qzz.io">
                                 <span class="text-[10px] text-zinc-400 block mt-1">用于在前后台提取并加载存放在 R2 中的文章内容及媒体文件。</span>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">站点图标（Logo / favicon）</label>
+                                <div class="flex items-center gap-4 flex-wrap">
+                                    <img id="config-site-icon-preview" src="./favicon.png" alt="站点图标预览" class="w-14 h-14 rounded-2xl object-cover border border-zinc-200 bg-zinc-50 shrink-0">
+                                    <input type="text" id="config-site-icon" oninput="updateSiteIconPreview()" class="flex-grow min-w-[200px] border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="留空使用默认图标，或粘贴图片链接 / 点上传">
+                                    <button type="button" onclick="triggerSiteIconUpload()" class="bg-zinc-800 hover:bg-zinc-900 text-white text-xs px-4 py-2.5 rounded-lg font-bold transition-all shrink-0">上传</button>
+                                    <button type="button" onclick="clearSiteIcon()" class="border border-zinc-200 hover:bg-zinc-50 text-zinc-600 text-xs px-3 py-2.5 rounded-lg font-semibold transition-all shrink-0">恢复默认</button>
+                                </div>
+                                <input type="file" id="site-icon-file-input" accept="image/*" class="hidden" onchange="handleSiteIconFileSelected()">
+                                <span class="text-[10px] text-zinc-400 block mt-1">用于前台导航、后台登录/侧栏头像以及浏览器标签页 favicon；建议上传正方形图片（如 512×512），留空则使用默认头像。</span>
                             </div>
 
                             <div class="space-y-1.5">
@@ -917,6 +929,7 @@
             } else {
                 document.getElementById('admin-login-view').classList.remove('hidden');
                 document.getElementById('admin-main-view').classList.add('hidden');
+                loadPublicSiteIcon();
             }
         });
 
@@ -1034,6 +1047,10 @@
                 R2_DOMAIN = data.site_r2_domain || "";
 
                 document.title = title + " - Eyes Blog 管理后台";
+                const siteIconInput = document.getElementById('config-site-icon');
+                if (siteIconInput) siteIconInput.value = data.site_icon || '';
+                applySiteIcon(data.site_icon || '');
+                updateSiteIconPreview();
 
                 const sidebarTitle = document.getElementById('sidebar-site-title');
                 if (sidebarTitle) {
@@ -1229,6 +1246,62 @@
             fileInput.value = ''; 
         }
 
+        // ---- 站点图标（Logo / favicon）----
+        function siteIconUrlOrDefault(raw) {
+            const v = String(raw || '').trim();
+            return v || './favicon.png';
+        }
+        function applySiteIcon(iconUrl) {
+            const icon = String(iconUrl || '').trim();
+            const fav = icon || './favicon.png';
+            const touch = icon || './apple-touch-icon.png';
+            document.querySelectorAll('[data-site-icon]').forEach(img => { img.setAttribute('src', fav); });
+            document.querySelectorAll('link[rel="icon"]').forEach(l => l.setAttribute('href', fav));
+            document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(l => l.setAttribute('href', touch));
+        }
+        function updateSiteIconPreview() {
+            const preview = document.getElementById('config-site-icon-preview');
+            if (!preview) return;
+            const input = document.getElementById('config-site-icon');
+            preview.src = siteIconUrlOrDefault(input ? input.value : '');
+        }
+        function clearSiteIcon() {
+            const input = document.getElementById('config-site-icon');
+            if (input) input.value = '';
+            updateSiteIconPreview();
+        }
+        function triggerSiteIconUpload() {
+            const input = document.getElementById('site-icon-file-input');
+            if (input) input.click();
+        }
+        async function handleSiteIconFileSelected() {
+            const input = document.getElementById('site-icon-file-input');
+            if (!input || !input.files || input.files.length === 0) return;
+            const btn = document.querySelector('button[onclick="triggerSiteIconUpload()"]');
+            try {
+                if (btn) { btn.disabled = true; btn.innerText = '上传中...'; }
+                const url = await uploadImageViaVditor(input.files[0]);
+                if (url) {
+                    const iconInput = document.getElementById('config-site-icon');
+                    if (iconInput) iconInput.value = url;
+                    updateSiteIconPreview();
+                    applySiteIcon(url);
+                }
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = '上传'; }
+                input.value = '';
+            }
+        }
+        // 后台登录页未登录时也读取公开配置里的站点图标，让登录页图标保持一致
+        async function loadPublicSiteIcon() {
+            try {
+                const r = await fetch('./api/config?_t=' + Date.now());
+                if (!r.ok) return;
+                const d = await r.json();
+                applySiteIcon(d.site_icon || '');
+            } catch (e) {}
+        }
+
         function triggerAdUpload(slot) {
             const input = document.getElementById('ad-file-' + slot);
             if (input) input.click();
@@ -1258,6 +1331,7 @@
             const site_layout_mode = document.getElementById('config-layout-mode').value;
             const site_popular_limit = safeGetValue('config-popular-limit').trim() || "5";
             const site_r2_domain = safeGetValue('config-r2-domain').trim();
+            const site_icon = safeGetValue('config-site-icon').trim();
             const site_copyright = safeGetValue('config-copyright').trim() || '© 2026 blogs.xqdj.qzz.io';
             const site_notice_enabled = document.getElementById('config-notice-enabled').checked;
             const site_notice_title = safeGetValue('config-notice-title').trim();
@@ -1373,6 +1447,7 @@
                         site_layout_mode,
                         site_popular_limit,
                         site_r2_domain,
+                        site_icon,
                         site_copyright,
                         site_notice_enabled,
                         site_notice_title,

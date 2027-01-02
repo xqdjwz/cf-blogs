@@ -17,7 +17,7 @@ const ADMIN_ONLY_KEYS = [
 const PUBLIC_KEYS = [
   'site_title', 'site_subtitle', 'site_categories',
   'site_series', 'site_nav_links', 'site_layout_mode',
-  'site_popular_limit', 'site_r2_domain', 'site_copyright',
+  'site_popular_limit', 'site_r2_domain', 'site_copyright', 'site_icon',
   'site_notice_enabled', 'site_notice_title', 'site_notice_content', 'site_notice_link',
   'site_carousel_enabled', 'site_carousel_items',
   'site_post_ad_enabled', 'site_post_ad_image', 'site_post_ad_link',
@@ -85,7 +85,7 @@ export async function onRequest(context) {
       const body = await request.json();
       const {
         site_title, site_subtitle, site_categories, site_series, site_nav_links,
-        site_layout_mode, site_popular_limit, site_r2_domain, site_copyright,
+        site_layout_mode, site_popular_limit, site_r2_domain, site_copyright, site_icon,
         site_notice_enabled, site_notice_title, site_notice_content, site_notice_link,
         site_carousel_enabled, site_carousel_items,
         site_post_ad_enabled, site_post_ad_image, site_post_ad_link,
@@ -129,6 +129,7 @@ export async function onRequest(context) {
         stmt.bind("site_layout_mode", site_layout_mode),
         stmt.bind("site_popular_limit", String(site_popular_limit)),
         stmt.bind("site_r2_domain", site_r2_domain ? String(site_r2_domain).trim() : ""),
+        stmt.bind("site_icon", site_icon ? String(site_icon).trim() : ""),
         stmt.bind("site_copyright", site_copyright ? String(site_copyright).trim() : "\u00a9 2026 blogs.xqdj.qzz.io"),
         stmt.bind("site_notice_enabled", site_notice_enabled ? "1" : "0"),
         stmt.bind("site_notice_title", site_notice_title ? String(site_notice_title).trim().slice(0, 100) : "站点通知"),

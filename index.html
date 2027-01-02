@@ -58,7 +58,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
             <!-- 左侧：博客名称（手机端只显示名称） -->
             <a href="#/" class="flex items-center space-x-2 shrink-0 min-w-0">
-                <img src="./favicon.png" alt="Eyes Blog" class="w-7 h-7 rounded-lg object-cover shrink-0">
+                <img src="./favicon.png" alt="Eyes Blog" data-site-icon class="w-7 h-7 rounded-lg object-cover shrink-0">
                 <span id="nav-site-title" class="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-100 truncate">blogs.xqdj.qzz.io</span>
             </a>
 
@@ -375,12 +375,23 @@
             }
         }
 
+        // 应用后台配置的站点图标（Logo / favicon）；未配置时使用默认图标
+        function applySiteIcon(iconUrl) {
+            const icon = String(iconUrl || '').trim();
+            const fav = icon || './favicon.png';
+            const touch = icon || './apple-touch-icon.png';
+            document.querySelectorAll('[data-site-icon]').forEach(img => { img.setAttribute('src', fav); });
+            document.querySelectorAll('link[rel="icon"]').forEach(l => l.setAttribute('href', fav));
+            document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(l => l.setAttribute('href', touch));
+        }
+
         async function loadSiteConfig() {
             try {
                 const res = await fetch('./api/config?_t=' + Date.now());
                 if (!res.ok) throw new Error();
                 const data = await res.json();
                 
+                applySiteIcon(data.site_icon || '');
                 const title = data.site_title || "blogs.xqdj.qzz.io";
                 const subtitle = data.site_subtitle || "无服务器个人博客系统";
                 activeCategories = JSON.parse(data.site_categories || '["技术","教程","随笔","思考"]');
