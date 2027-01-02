@@ -1332,7 +1332,14 @@
                     url = m[2].trim();
                 } else {
                     m = raw.match(/^(\S+)\s+(.+)$/);
-                    if (m) { name = m[1].trim(); url = m[2].trim(); }
+                    if (m) {
+                        name = m[1].trim();
+                        url = m[2].trim();
+                    } else if (/^(?:https?:\/\/|www\.)/i.test(raw)) {
+                        // 只填了一个网址：名称自动取域名
+                        url = raw;
+                        try { name = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw).hostname; } catch (e) { name = raw; }
+                    }
                 }
                 if (!name || !url) {
                     navLinkErrors.push(idx + 1);
