@@ -84,17 +84,6 @@ export async function onRequest(context) {
       await ensureSchema(env);
       const body = await request.json();
 
-      // 快速设置分类（后台「添加分类」用）：只更新 site_categories，不改动其他配置
-      if (body && body.action === 'set_categories') {
-        const rawList = Array.isArray(body.site_categories) ? body.site_categories : [];
-        const list = [...new Set(rawList.map(x => String(x == null ? '' : x).trim()).filter(Boolean))];
-        if (list.length === 0) {
-          return new Response(JSON.stringify({ error: '分类列表不能为空' }), { status: 400, headers: { "Content-Type": "application/json" } });
-        }
-        await env.DB.prepare("INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)").bind("site_categories", JSON.stringify(list)).run();
-        return new Response(JSON.stringify({ success: true, site_categories: list }), { headers: { "Content-Type": "application/json" } });
-      }
-
       const {
         site_title, site_subtitle, site_categories, site_series, site_nav_links,
         site_layout_mode, site_popular_limit, site_r2_domain, site_copyright, site_icon,
