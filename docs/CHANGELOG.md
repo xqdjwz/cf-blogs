@@ -591,3 +591,11 @@ Cloudflare Pages Functions 运行在 edge runtime（V8 isolate），**没有 `no
    - `functions/api/stats.js` 返回近 30 天 `visits`（总访问次数、按国家/渠道/设备/系统/浏览器/路径的 Top 列表）。
 2. **仪表盘展示**：后台仪表盘新增「🌍 访问来源统计（近 30 天）」区域，六张卡片用占比条展示：国家/地区、访问渠道、设备类型、操作系统、浏览器、访问页面（路径）。
 3. **性能说明**：每次页面导航仅增加 1 次 D1 UPSERT（同一维度累加，不新增行），使用免费 D1 额度即可；没有引入第三方统计脚本或像素图，不会拖慢前台页面。
+
+
+---
+
+## 🐞 修复：仪表盘「统计数据加载失败：This promise was created by a request that has since ended」
+
+- 原因：`functions/api/_db.js` 的 `ensureSchema()` 把建表检查的 Promise 缓存在模块级变量 `schemaPromise` 中，后续请求直接复用了上一个请求创建的 Promise；Cloudflare Workers 开启 `handle_cross_request_promise_resolution` 后，跨请求 await 旧 Promise 会抛出该错误（仪表盘 `/api/stats`、以及中间件/`/api/views` 的访问统计写入都会受影响）。
+- 修复：不再缓存 Promise，只缓存「是否已检查过」的布尔标记 `schemaDone`；同一 isolate 首次请求执行一次建表/补字段，之后直接返回，每个请求内的异步操作都在自己的请求上下文中完成。

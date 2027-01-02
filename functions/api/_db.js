@@ -17,7 +17,7 @@ const ORDER_EXTRA_COLUMNS = [
   ["pay_type", "TEXT DEFAULT ''"],
 ];
 
-let schemaPromise = null;
+let schemaDone = false;
 
 // 订单有效期：5 分钟未支付自动过期
 export const PAY_EXPIRE_MS = 5 * 60 * 1000;
@@ -98,93 +98,97 @@ export function getBucket(env) {
 
 export async function ensureSchema(env) {
   if (!env || !env.DB) return;
-  if (!schemaPromise) {
-    schemaPromise = (async () => {
-      try {
-        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS posts (
-          id TEXT PRIMARY KEY,
-          title TEXT NOT NULL,
-          summary TEXT,
-          date TEXT NOT NULL,
-          category TEXT DEFAULT '未分类',
-          cover TEXT DEFAULT '',
-          series TEXT DEFAULT '默认系列',
-          layout_mode TEXT DEFAULT 'standard',
-          status TEXT DEFAULT 'publish',
-          weight INTEGER DEFAULT 0,
-          views INTEGER DEFAULT 0,
-          content_text TEXT DEFAULT '',
-          price_cents INTEGER DEFAULT 0,
-          is_pinned INTEGER DEFAULT 0,
-          tags TEXT DEFAULT '',
-          content_md TEXT DEFAULT ''
-        )`).run();
-        await env.DB.prepare(
-          "CREATE TABLE IF NOT EXISTS config (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
-        ).run();
-        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS orders (
-          id TEXT PRIMARY KEY,
-          post_id TEXT NOT NULL,
-          amount_cents INTEGER NOT NULL,
-          channel TEXT NOT NULL DEFAULT 'alipay',
-          status TEXT DEFAULT 'pending',
-          trade_no TEXT DEFAULT '',
-          access_token TEXT NOT NULL,
-          created_at INTEGER,
-          paid_at INTEGER,
-          ip TEXT DEFAULT '',
-          pay_type TEXT DEFAULT ''
-        )`).run();
-        await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_orders_post ON orders(post_id, status)").run();
-        // 每日浏览量统计（按天累计，用于后台近 30 天折线图）
-        await env.DB.prepare(
-          "CREATE TABLE IF NOT EXISTS view_stats (day TEXT PRIMARY KEY, views INTEGER DEFAULT 0)"
-        ).run();
-        // 访问来源统计（按天 + 路径 + 国家/地区 + 来源 + 设备/系统/浏览器 聚合计数，用于后台仪表盘）
-        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS visit_stats (
-          day TEXT NOT NULL,
-          path TEXT NOT NULL DEFAULT '',
-          country TEXT NOT NULL DEFAULT '',
-          region TEXT NOT NULL DEFAULT '',
-          city TEXT NOT NULL DEFAULT '',
-          referrer TEXT NOT NULL DEFAULT '',
-          device TEXT NOT NULL DEFAULT '',
-          os TEXT NOT NULL DEFAULT '',
-          browser TEXT NOT NULL DEFAULT '',
-          count INTEGER DEFAULT 0,
-          PRIMARY KEY (day, path, country, region, city, referrer, device, os, browser)
-        )`).run();
-
-        let existing = new Set();
-        try {
-          const info = await env.DB.prepare("PRAGMA table_info(posts)").all();
-          existing = new Set((info.results || []).map(r => r.name));
-        } catch (e) {}
-        for (const [col, def] of POST_EXTRA_COLUMNS) {
-          if (!existing.has(col)) {
-            try {
-              await env.DB.prepare(`ALTER TABLE posts ADD COLUMN ${col} ${def}`).run();
-            } catch (e) {}
-          }
-        }
-
-        let existingOrders = new Set();
-        try {
-          const info = await env.DB.prepare("PRAGMA table_info(orders)").all();
-          existingOrders = new Set((info.results || []).map(r => r.name));
-        } catch (e) {}
-        for (const [col, def] of ORDER_EXTRA_COLUMNS) {
-          if (!existingOrders.has(col)) {
-            try {
-              await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${col} ${def}`).run();
-            } catch (e) {}
-          }
-        }
-      } catch (e) {
-        // 自动补齐结构失败时不影响接口本身正常返回（例如只读权限或 D1 暂时异常），下次请求会重试
-        schemaPromise = null;
-      }
-    })();
+  // Cloudflare Workers 的 handle_cross_request_promise_resolution：在一个请求里创建的 Promise
+  // 不能跨请求 await（否则报 "This promise was created by a request that has since ended"）。
+  // 因此这里不缓存 Promise（缓存后会被后续请求复用），只缓存"是否已成功检查过"的布尔标记；
+  // 同一个 isolate 里首次请求执行一次建表/补字段，之后直接返回。
+  if (schemaDone) return;
+  try {
+    await runSchema(env);
+    schemaDone = true;
+  } catch (e) {
+    // 自动补齐结构失败时不影响接口本身正常返回（例如只读权限或 D1 暂时异常），下次请求会重试
   }
-  return schemaPromise;
+}
+
+async function runSchema(env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS posts (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    summary TEXT,
+    date TEXT NOT NULL,
+    category TEXT DEFAULT '未分类',
+    cover TEXT DEFAULT '',
+    series TEXT DEFAULT '默认系列',
+    layout_mode TEXT DEFAULT 'standard',
+    status TEXT DEFAULT 'publish',
+    weight INTEGER DEFAULT 0,
+    views INTEGER DEFAULT 0,
+    content_text TEXT DEFAULT '',
+    price_cents INTEGER DEFAULT 0,
+    is_pinned INTEGER DEFAULT 0,
+    tags TEXT DEFAULT '',
+    content_md TEXT DEFAULT ''
+  )`).run();
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS config (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+  ).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS orders (
+    id TEXT PRIMARY KEY,
+    post_id TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    channel TEXT NOT NULL DEFAULT 'alipay',
+    status TEXT DEFAULT 'pending',
+    trade_no TEXT DEFAULT '',
+    access_token TEXT NOT NULL,
+    created_at INTEGER,
+    paid_at INTEGER,
+    ip TEXT DEFAULT '',
+    pay_type TEXT DEFAULT ''
+  )`).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_orders_post ON orders(post_id, status)").run();
+  // 每日浏览量统计（按天累计，用于后台近 30 天折线图）
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS view_stats (day TEXT PRIMARY KEY, views INTEGER DEFAULT 0)"
+  ).run();
+  // 访问来源统计（按天 + 路径 + 国家/地区 + 来源 + 设备/系统/浏览器 聚合计数，用于后台仪表盘）
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS visit_stats (
+    day TEXT NOT NULL,
+    path TEXT NOT NULL DEFAULT '',
+    country TEXT NOT NULL DEFAULT '',
+    region TEXT NOT NULL DEFAULT '',
+    city TEXT NOT NULL DEFAULT '',
+    referrer TEXT NOT NULL DEFAULT '',
+    device TEXT NOT NULL DEFAULT '',
+    os TEXT NOT NULL DEFAULT '',
+    browser TEXT NOT NULL DEFAULT '',
+    count INTEGER DEFAULT 0,
+    PRIMARY KEY (day, path, country, region, city, referrer, device, os, browser)
+  )`).run();
+
+  let existing = new Set();
+  try {
+    const info = await env.DB.prepare("PRAGMA table_info(posts)").all();
+    existing = new Set((info.results || []).map(r => r.name));
+  } catch (e) {}
+  for (const [col, def] of POST_EXTRA_COLUMNS) {
+    if (!existing.has(col)) {
+      try {
+        await env.DB.prepare(`ALTER TABLE posts ADD COLUMN ${col} ${def}`).run();
+      } catch (e) {}
+    }
+  }
+
+  let existingOrders = new Set();
+  try {
+    const info = await env.DB.prepare("PRAGMA table_info(orders)").all();
+    existingOrders = new Set((info.results || []).map(r => r.name));
+  } catch (e) {}
+  for (const [col, def] of ORDER_EXTRA_COLUMNS) {
+    if (!existingOrders.has(col)) {
+      try {
+        await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${col} ${def}`).run();
+      } catch (e) {}
+    }
+  }
 }
