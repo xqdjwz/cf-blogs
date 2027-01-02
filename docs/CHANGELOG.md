@@ -631,3 +631,11 @@ Cloudflare Pages Functions 运行在 edge runtime（V8 isolate），**没有 `no
 
 1. **正文链接新标签打开**：文章详情页渲染正文后，自动为正文里的链接（外链、站内路径等，锚点 `#` 与 `mailto:` 除外）加上 `target="_blank" rel="noopener noreferrer"`，点击后在新标签页打开，不离开当前文章页。
 2. **GitHub 预览图**：README 新增「🖼️ 效果预览」区域，展示前台首页与后台管理仪表盘两张截图（`assets/preview-home.png`、`assets/preview-admin.png`）；同时更新 README 中过时的仪表盘功能描述。
+
+
+---
+
+## 🔇 修复：文章视频不自动播放，离开文章页自动停止播放
+
+1. **默认不自动播放**：后台插入 YouTube / 哔哩哔哩视频时，嵌入地址自动加上 `autoplay=0`（B 站也带 `autoplay=0`），并去掉 iframe `allow` 里的 `autoplay` 权限；对文章里已经保存的旧视频嵌入，前端加载文章时也会自动补上 `autoplay=0` 并移除 `allow` 中的 `autoplay`，需要手动点击播放。
+2. **离开文章停止播放**：新增 `stopPostMedia()`，在返回首页、切换分类/系列、切换文章前，先把文章正文里的 `<video>/<audio>` 暂停，并把所有视频 `<iframe>` 的 `src` 设为 `about:blank`，避免关闭文章后视频声音还在后台播放。

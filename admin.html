@@ -1559,15 +1559,15 @@
                     const m = raw.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/))([a-zA-Z0-9_-]{6,})/i);
                     if (m) id = m[1];
                 }
-                return id ? `https://www.youtube.com/embed/${id}` : null;
+                return id ? `https://www.youtube.com/embed/${id}?autoplay=0&rel=0` : null;
             }
             if (type === 'bilibili') {
                 const bvMatch = raw.match(/BV[0-9A-Za-z]{6,}/);
                 const avMatch = raw.match(/(?:^|[/?&])(?:aid=|av)(\d+)/i);
                 const pageMatch = raw.match(/[?&](?:page|p)=(\d+)/i);
                 const page = pageMatch ? `&page=${pageMatch[1]}` : '';
-                if (bvMatch) return `https://player.bilibili.com/player.html?bvid=${bvMatch[0]}${page}`;
-                if (avMatch) return `https://player.bilibili.com/player.html?aid=${avMatch[1]}${page}`;
+                if (bvMatch) return `https://player.bilibili.com/player.html?bvid=${bvMatch[0]}${page}&autoplay=0`;
+                if (avMatch) return `https://player.bilibili.com/player.html?aid=${avMatch[1]}${page}&autoplay=0`;
                 return null;
             }
             return null;
@@ -1583,7 +1583,7 @@
             if (input === null) return;
             const src = parseVideoEmbed(type, input);
             if (!src) { alert(`无法识别 ${label} 视频链接，请检查后重试`); return; }
-            const iframe = `<div class="video-embed"><iframe src="${src}" allowfullscreen loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"></iframe></div>`;
+            const iframe = `<div class="video-embed"><iframe src="${src}" allowfullscreen loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"></iframe></div>`;
             insertEditorHtml(iframe);
         }
 

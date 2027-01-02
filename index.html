@@ -557,7 +557,20 @@
             await fetchPostsAndRender(1);
         }
 
+        // 离开文章页 / 切换文章时停止正文里正在播放的视频与音频，避免关闭文章后还有声音
+        function stopPostMedia() {
+            const postContent = document.getElementById('post-content');
+            if (!postContent) return;
+            postContent.querySelectorAll('video, audio').forEach(media => {
+                try { media.pause(); } catch (e) {}
+            });
+            postContent.querySelectorAll('iframe').forEach(fr => {
+                try { fr.setAttribute('src', 'about:blank'); } catch (e) {}
+            });
+        }
+
         async function showHomeView() {
+            stopPostMedia();
             currentFilterSeries = "";    
             currentFilterCategory = "";  
             currentSearchQuery = "";     
@@ -576,6 +589,7 @@
         }
 
         async function showSeriesView(seriesName) {
+            stopPostMedia();
             currentFilterSeries = seriesName; 
             currentFilterCategory = "";       
             currentSearchQuery = "";
@@ -808,6 +822,7 @@
         }
 
         async function loadPost(postId) {
+            stopPostMedia();
             const mySeq = ++postLoadSeq; // 本次调用的唯一序号
             document.getElementById('home-view').classList.add('hidden');
             document.getElementById('post-view').classList.remove('hidden');
@@ -854,8 +869,19 @@
                     if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
                     img.setAttribute('decoding', 'async');
                 });
+                // 视频 iframe：默认不自动播放（B 站 / YouTube 都加 autoplay=0，并去掉 allow 里的 autoplay 权限）
                 postContent.querySelectorAll('iframe').forEach(fr => {
                     if (!fr.hasAttribute('loading')) fr.setAttribute('loading', 'lazy');
+                    try {
+                        const rawSrc = fr.getAttribute('src') || '';
+                        if (/player\.bilibili\.com\/player\.html/i.test(rawSrc) || /youtube(?:-nocookie)?\.com\/embed\//i.test(rawSrc)) {
+                            const u = new URL(rawSrc, location.href);
+                            u.searchParams.set('autoplay', '0');
+                            fr.setAttribute('src', u.toString());
+                        }
+                        const allow = fr.getAttribute('allow');
+                        if (allow) fr.setAttribute('allow', allow.replace(/\bautoplay;?\s*/gi, '').trim());
+                    } catch (e) {}
                 });
 
                 const dateEl = document.getElementById('post-date');
