@@ -379,7 +379,7 @@
 
                             <div class="space-y-1.5">
                                 <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">友情链接 (格式: 名称, 链接，一行一个)</label>
-                                <textarea id="config-nav-links" rows="4" class="w-full border border-zinc-200 rounded-xl p-4 text-[16px] md:text-xs font-mono focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="订阅转换, https://sub.blogs.xqdj.qzz.io&#10;IP查询, https://ip.blogs.xqdj.qzz.io"></textarea>
+                                <textarea id="config-nav-links" rows="6" class="w-full border border-zinc-200 rounded-xl p-4 text-[16px] md:text-xs font-mono focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="订阅转换, https://sub.blogs.xqdj.qzz.io&#10;IP查询, https://ip.blogs.xqdj.qzz.io"></textarea>
                                 <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-100 text-[11px] text-zinc-400 leading-relaxed mt-1">
                                     <span class="font-bold text-zinc-500">💡 书写说明：</span>每一行代表一个友情链接，请使用 <strong>英文半角逗号</strong> <code class="bg-white px-1 py-0.5 rounded border border-zinc-200">,</code> 隔开名称和链接。这些链接会显示在首页右侧栏「热门文章」下方的「友情链接」卡片里（不再显示在导航栏右上角）。
                                 </div>
@@ -1319,12 +1319,36 @@
             const categoriesArr = categoriesStr.split(',').map(c => c.trim()).filter(c => c.length > 0);
             const seriesArr = seriesStr.split(',').map(c => c.trim()).filter(c => c.length > 0);
 
-            const navLinksArr = navLinksStr.split('\n').map(line => {
-                const parts = line.split(',');
-                const name = parts[0] ? parts[0].trim() : "";
-                const url = parts[1] ? parts[1].trim() : "";
+            // 友情链接解析：一行一个，支持英文逗号、中文逗号、Tab 或空格分隔；只按第一个分隔符切分，URL 里带逗号也不会截断
+            const navLinkErrors = [];
+            const navLinksArr = navLinksStr.split(/\r?\n/).map((line, idx) => {
+                const raw = line.trim();
+                if (!raw) return null;
+                let name = "";
+                let url = "";
+                let m = raw.match(/^(.*?)\s*[,，\t]\s*(.+)$/);
+                if (m) {
+                    name = m[1].trim();
+                    url = m[2].trim();
+                } else {
+                    m = raw.match(/^(\S+)\s+(.+)$/);
+                    if (m) { name = m[1].trim(); url = m[2].trim(); }
+                }
+                if (!name || !url) {
+                    navLinkErrors.push(idx + 1);
+                    return null;
+                }
+                // 没写协议的链接自动补 https://
+                if (!/^(?:https?:\/\/|\/\/|\/|\.\/)/i.test(url)) {
+                    if (/^[\w.-]+\.[a-z]{2,}(?:[:/?#]|$)/i.test(url)) url = 'https://' + url;
+                    else { navLinkErrors.push(idx + 1); return null; }
+                }
                 return { name, url };
-            }).filter(item => item.name && item.url);
+            }).filter(Boolean);
+            if (navLinkErrors.length > 0) {
+                alert('友情链接第 ' + navLinkErrors.join('、') + ' 行格式不正确，请按「名称, 链接」每行一个填写。');
+                return;
+            }
 
             if (btn) { btn.innerText = '正在提交...'; btn.disabled = true; }
             if (btn2) { btn2.innerText = '正在提交...'; btn2.disabled = true; }
