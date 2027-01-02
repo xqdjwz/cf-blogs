@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>blogs.xqdj.qzz.io - 数字花园</title>
+    <title>Eyes Blog</title>
     <link rel="icon" type="image/png" href="./favicon.png">
     <link rel="apple-touch-icon" href="./apple-touch-icon.png">
     <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
@@ -151,21 +151,51 @@
             </div>
         </div>
 
-        <div id="post-view" class="hidden max-w-5xl mx-auto bg-white dark:bg-zinc-800 p-8 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm">
-            <a href="#/" class="mb-8 inline-block text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 hover:text-amber-500 flex items-center gap-1.5 transition-colors">
-                ← 返回首页
-            </a>
-            <div class="mb-6 text-xs text-zinc-400 dark:text-zinc-500 flex gap-4 border-b border-zinc-100 dark:border-zinc-700 pb-4">
-                <span id="post-date"></span>
-                <span id="post-category" class="font-bold text-amber-500"></span>
-                <span id="post-views-count">阅读量: -</span>
+        <!-- 文章详情页：左侧正文 + 右侧栏（图片广告 → 文章目录 → 热门文章） -->
+        <div id="post-view" class="hidden max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
+            <div class="lg:col-span-3 bg-white dark:bg-zinc-800 p-6 sm:p-8 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm">
+                <a href="#/" class="mb-8 inline-block text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 hover:text-amber-500 flex items-center gap-1.5 transition-colors">
+                    ← 返回首页
+                </a>
+                <div class="mb-6 text-xs text-zinc-400 dark:text-zinc-500 flex gap-4 border-b border-zinc-100 dark:border-zinc-700 pb-4">
+                    <span id="post-date"></span>
+                    <span id="post-category" class="font-bold text-amber-500"></span>
+                    <span id="post-views-count">阅读量: -</span>
+                </div>
+                <div id="post-tags-container" class="flex flex-wrap gap-2 mb-6"></div>
+                <article id="post-content" class="prose prose-zinc prose-amber dark:prose-invert max-w-none 
+                    prose-headings:font-bold prose-headings:tracking-tight
+                    prose-img:rounded-xl prose-img:shadow-md prose-img:mx-auto prose-img:border prose-img:border-zinc-100 dark:prose-img:border-zinc-700
+                    prose-pre:bg-[#0d1117] prose-pre:border prose-pre:border-zinc-800 prose-pre:rounded-xl prose-pre:p-0"></article>
+                <div id="post-neighbor-nav" class="mt-10 pt-6 border-t border-zinc-100 dark:border-zinc-700 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
             </div>
-            <div id="post-tags-container" class="flex flex-wrap gap-2 mb-6"></div>
-            <article id="post-content" class="prose prose-zinc prose-amber dark:prose-invert max-w-none 
-                prose-headings:font-bold prose-headings:tracking-tight
-                prose-img:rounded-xl prose-img:shadow-md prose-img:mx-auto prose-img:border prose-img:border-zinc-100 dark:prose-img:border-zinc-700
-                prose-pre:bg-[#0d1117] prose-pre:border prose-pre:border-zinc-800 prose-pre:rounded-xl prose-pre:p-0"></article>
-            <div id="post-neighbor-nav" class="mt-10 pt-6 border-t border-zinc-100 dark:border-zinc-700 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+            <aside class="lg:col-span-1 space-y-5">
+                <!-- 文章右侧图片广告（后台「站点全局配置 → 文章页右侧图片广告」开启） -->
+                <div id="post-ad-card" class="hidden bg-white dark:bg-zinc-800 p-3 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm">
+                    <div class="text-[10px] font-bold tracking-wider text-zinc-400 dark:text-zinc-500 px-1 pb-2">📢 广告</div>
+                    <a id="post-ad-link" href="#" target="_blank" rel="noopener noreferrer" class="block rounded-xl overflow-hidden bg-zinc-50 dark:bg-zinc-900">
+                        <img id="post-ad-image" src="" alt="广告" class="w-full h-auto object-cover rounded-xl">
+                    </a>
+                </div>
+
+                <!-- 文章目录（自动根据正文标题生成） -->
+                <div id="post-toc-card" class="hidden bg-white dark:bg-zinc-800 p-5 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm space-y-3">
+                    <div class="border-b border-zinc-100 dark:border-zinc-700 pb-2">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">📑 文章目录</h3>
+                    </div>
+                    <nav id="post-toc-container" class="space-y-1 max-h-80 overflow-y-auto pr-1"></nav>
+                </div>
+
+                <!-- 热门文章 -->
+                <div class="bg-white dark:bg-zinc-800 p-5 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm space-y-3">
+                    <div class="border-b border-zinc-100 dark:border-zinc-700 pb-2 flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">🔥 热门文章</h3>
+                        <span id="post-popular-badge" class="text-[10px] bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded font-bold">TOP 5</span>
+                    </div>
+                    <div id="post-popular-container" class="space-y-3"></div>
+                </div>
+            </aside>
         </div>
 
     </main>
@@ -220,7 +250,6 @@
     <footer class="bg-white dark:bg-zinc-900 border-t border-zinc-100 dark:border-zinc-800 py-10 mt-auto text-xs text-zinc-400 dark:text-zinc-500 tracking-wide">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="flex items-center space-x-2">
-                <span class="w-2 h-2 bg-amber-500 rounded-full inline-block"></span>
                 <span id="footer-copyright">© 2026 blogs.xqdj.qzz.io</span>
             </div>
             <div class="flex items-center gap-4 text-[11px] text-zinc-400 dark:text-zinc-500">
@@ -287,6 +316,7 @@
         let currentPageNum = 1;
         let globalLayoutMode = "standard";
         let globalPopularLimit = 5; 
+        let sitePostAd = { enabled: false, image: "", link: "" };
 
         marked.setOptions({
             highlight: function(code, lang) {
@@ -335,7 +365,7 @@
                 const data = await res.json();
                 
                 const title = data.site_title || "blogs.xqdj.qzz.io";
-                const subtitle = data.site_subtitle || "无服务器数字花园";
+                const subtitle = data.site_subtitle || "无服务器个人博客系统";
                 activeCategories = JSON.parse(data.site_categories || '["技术","教程","随笔","思考"]');
                 activeSeriesList = JSON.parse(data.site_series || '["科学上网","谷歌系列","NAS系列"]');
                 const rawNavLinks = JSON.parse(data.site_nav_links || '[{"name": "订阅转换", "url": "https://sub.blogs.xqdj.qzz.io"}]');
@@ -362,6 +392,13 @@
                         } catch (e) { return []; }
                     })(),
                 };
+
+                sitePostAd = {
+                    enabled: data.site_post_ad_enabled === '1',
+                    image: String(data.site_post_ad_image || '').trim(),
+                    link: String(data.site_post_ad_link || '').trim(),
+                };
+                renderPostSidebarAd();
 
                 siteNoticeData = {
                     enabled: data.site_notice_enabled === '1',
@@ -788,6 +825,11 @@
                     renderPaywall(postId, data.price_cents);
                 }
 
+                // 文章右侧栏：图片广告 / 自动文章目录 / 热门文章
+                renderPostSidebarAd();
+                buildPostToc();
+                loadPostPopular();
+
                 fetch(`./api/views?id=${postId}`, { method: 'POST' })
                     .then(r => r.json())
                     .then(d => {
@@ -804,6 +846,85 @@
             } catch (err) {
                 if (mySeq !== postLoadSeq) return;
                 postContent.innerHTML = '<p class="text-red-500 text-sm">文章载入失败，请稍后重试。</p>';
+            }
+        }
+
+        // ---- 文章详情页右侧栏：图片广告 / 文章目录 / 热门文章 ----
+        function renderPostSidebarAd() {
+            const card = document.getElementById('post-ad-card');
+            if (!card) return;
+            const img = document.getElementById('post-ad-image');
+            const link = document.getElementById('post-ad-link');
+            if (!sitePostAd.enabled || !sitePostAd.image) {
+                card.classList.add('hidden');
+                return;
+            }
+            if (img) {
+                img.src = sitePostAd.image;
+                img.alt = '广告';
+                img.onerror = () => { card.classList.add('hidden'); };
+            }
+            if (link) {
+                if (sitePostAd.link) link.setAttribute('href', sitePostAd.link);
+                else link.removeAttribute('href');
+            }
+            card.classList.remove('hidden');
+        }
+
+        function buildPostToc() {
+            const content = document.getElementById('post-content');
+            const card = document.getElementById('post-toc-card');
+            const container = document.getElementById('post-toc-container');
+            if (!content || !card || !container) return;
+            const headings = Array.from(content.querySelectorAll('h1, h2, h3, h4, h5, h6'));
+            if (headings.length === 0) {
+                container.innerHTML = '';
+                card.classList.add('hidden');
+                return;
+            }
+            const levels = headings.map(h => parseInt(h.tagName.substring(1), 10) || 2);
+            const minLevel = Math.min(...levels);
+            container.innerHTML = headings.map((h, i) => {
+                const id = 'post-heading-' + i;
+                h.id = id;
+                h.classList.add('scroll-mt-24');
+                const lv = parseInt(h.tagName.substring(1), 10) || 2;
+                const indent = Math.max(0, lv - minLevel) * 12;
+                const text = (h.innerText || h.textContent || '').trim();
+                return `<button type="button" onclick="scrollToPostHeading('${id}')" style="padding-left:${indent}px" class="block w-full text-left py-1 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400 hover:text-amber-500 transition-colors line-clamp-2">${escapeHtml(text)}</button>`;
+            }).join('');
+            card.classList.remove('hidden');
+        }
+
+        function scrollToPostHeading(id) {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        async function loadPostPopular() {
+            const container = document.getElementById('post-popular-container');
+            if (!container) return;
+            const badge = document.getElementById('post-popular-badge');
+            if (badge) badge.innerText = `TOP ${globalPopularLimit || 5}`;
+            container.innerHTML = '<p class="text-zinc-400 text-xs">读取中...</p>';
+            try {
+                const res = await fetch(`./api/posts?popular=${globalPopularLimit || 5}&_t=${Date.now()}`);
+                const posts = await res.json();
+                if (!Array.isArray(posts) || posts.length === 0) {
+                    container.innerHTML = '<p class="text-zinc-400 text-xs">暂无热度统计</p>';
+                    return;
+                }
+                container.innerHTML = posts.map((post, i) => `
+                    <a href="#/post/${post.id}" class="flex items-start gap-2.5 p-1.5 hover:bg-zinc-50 dark:hover:bg-zinc-700/50 rounded-lg transition-colors group">
+                        <span class="w-5 h-5 rounded-full bg-amber-50 text-amber-600 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                        <span class="min-w-0 flex-grow">
+                            <span class="block text-xs font-bold text-zinc-800 dark:text-zinc-200 line-clamp-2 leading-snug group-hover:text-amber-500 transition-colors">${escapeHtml(post.title)}</span>
+                            <span class="block text-[10px] text-zinc-400 dark:text-zinc-500 mt-1">${escapeHtml(post.date || '')} · 👁️ ${post.views ?? 0}</span>
+                        </span>
+                    </a>
+                `).join('');
+            } catch (e) {
+                container.innerHTML = '<p class="text-red-500 text-xs">读取排行失败</p>';
             }
         }
 

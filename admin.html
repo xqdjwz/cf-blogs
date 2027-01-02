@@ -425,6 +425,23 @@
                                 </div>
                             </div>
 
+                            <div class="pt-2 border-t border-zinc-100 space-y-3">
+                                <h3 class="text-sm font-bold text-zinc-900">🖼️ 文章页右侧图片广告</h3>
+                                <label class="flex items-center gap-2 text-xs font-semibold text-zinc-600">
+                                    <input type="checkbox" id="config-post-ad-enabled" class="rounded border-zinc-300">
+                                    启用文章页右侧图片广告
+                                </label>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">广告图片 URL</label>
+                                    <input type="text" id="config-post-ad-image" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="https://blogsr2.xqdj.qzz.io/ad.png">
+                                </div>
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">点击跳转链接（可选）</label>
+                                    <input type="text" id="config-post-ad-link" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="https://example.com">
+                                </div>
+                                <span class="text-[10px] text-zinc-400 block">显示在文章详情页右侧栏最上方，顺序为：图片广告 → 文章目录 → 热门文章。</span>
+                            </div>
+
                             <div class="pt-2 border-t border-zinc-100">
                                 <h3 class="text-sm font-bold text-zinc-900 mb-3 mt-4">🖼️ 图片文字水印</h3>
                                 <div class="bg-amber-50 border border-amber-200 p-3 rounded-lg text-[11px] text-amber-700 leading-relaxed mb-3">
@@ -968,7 +985,7 @@
                 }
 
                 document.getElementById('config-title').value = title;
-                document.getElementById('config-subtitle').value = data.site_subtitle || "无服务器数字花园";
+                document.getElementById('config-subtitle').value = data.site_subtitle || "无服务器个人博客系统";
                 document.getElementById('config-categories').value = activeCategories.join(', ');
                 document.getElementById('config-series').value = activeSeriesList.join(', ');
                 document.getElementById('config-nav-links').value = rawNavLinks.map(item => `${item.name}, ${item.url}`).join('\n');
@@ -1019,6 +1036,10 @@
                 document.getElementById('config-carousel-items').value = carouselItems
                     .map(formatCarouselLine)
                     .join('\n');
+
+                document.getElementById('config-post-ad-enabled').checked = data.site_post_ad_enabled === '1';
+                document.getElementById('config-post-ad-image').value = data.site_post_ad_image || '';
+                document.getElementById('config-post-ad-link').value = data.site_post_ad_link || '';
 
                 document.getElementById('config-watermark-enabled').checked = data.watermark_enabled === '1';
                 document.getElementById('config-watermark-text').value = data.watermark_text || '';
@@ -1153,6 +1174,10 @@
             const carouselLines = safeGetValue('config-carousel-items').split('\n').map(l => l.trim()).filter(Boolean);
             const site_carousel_items = carouselLines.map(parseCarouselLine).filter(Boolean).slice(0, 10);
 
+            const site_post_ad_enabled = document.getElementById('config-post-ad-enabled').checked;
+            const site_post_ad_image = safeGetValue('config-post-ad-image').trim();
+            const site_post_ad_link = safeGetValue('config-post-ad-link').trim();
+
             const alipay_enabled = document.getElementById('config-alipay-enabled').checked;
             const alipay_app_id = safeGetValue('config-alipay-appid').trim();
             const alipay_private_key = safeGetValue('config-alipay-private-key').trim();
@@ -1227,6 +1252,9 @@
                         site_notice_link,
                         site_carousel_enabled,
                         site_carousel_items,
+                        site_post_ad_enabled,
+                        site_post_ad_image,
+                        site_post_ad_link,
                         alipay_enabled,
                         alipay_app_id,
                         alipay_private_key,
@@ -1589,15 +1617,17 @@
                         <td class="px-6 py-3.5 font-semibold text-zinc-900">${escapeHtml(post.title)}</td>
                         <td class="px-6 py-3.5"><span class="bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded text-xs font-semibold">${escapeHtml(post.series || '默认')} ➔ ${escapeHtml(post.category || '未分类')}</span></td>
                         <td class="px-6 py-3.5 text-xs text-zinc-400">
+                            ${post.is_pinned ? `<span class="font-bold text-amber-600">📌 置顶</span> • ` : ''}
                             <span class="font-bold text-amber-600">⚓ ${post.weight || 0}</span> • 
                             <span>👁️ ${post.views}</span> • 
                             ${post.price_cents > 0 ? `<span class="font-bold text-rose-600">¥${(post.price_cents / 100).toFixed(2)}</span> • ` : ''}
                             ${statusBadge}
                         </td>
-                        <td class="px-6 py-3.5 text-right space-x-3">
+                        <td class="px-6 py-3.5 text-right space-x-3 whitespace-nowrap">
                             <a href="./index.html#/post/${post.id}" target="_blank" class="text-emerald-600 hover:text-emerald-800 font-semibold text-xs transition-all">查看 ↗</a>
+                            <button onclick="togglePostPin('${escapeJsString(post.id)}')" class="${post.is_pinned ? 'text-amber-600 hover:text-amber-800' : 'text-zinc-500 hover:text-amber-600'} font-semibold text-xs transition-colors">${post.is_pinned ? '取消置顶' : '置顶'}</button>
                             <button onclick="editPost(${originalIndex})" class="text-indigo-600 hover:text-indigo-800 font-semibold text-xs transition-colors">编辑</button>
-                            <button onclick="deletePost('${post.id}')" class="text-red-600 hover:text-red-800 font-semibold text-xs transition-all">删除</button>
+                            <button onclick="deletePost('${escapeJsString(post.id)}')" class="text-red-600 hover:text-red-800 font-semibold text-xs transition-all">删除</button>
                         </td>
                     </tr>
                 `;
@@ -1729,6 +1759,23 @@
                     btn.disabled = false;
                     btn.innerText = '直接发布（瞬间生效）';
                 }
+            }
+        }
+
+        async function togglePostPin(id) {
+            try {
+                const res = await adminFetch('./api/posts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'toggle_pin', id })
+                });
+                if (!res.ok) throw new Error(await res.text());
+                const data = await res.json();
+                await refreshAdminTable();
+                filterAdminTable();
+                if (typeof loadDashboard === 'function') loadDashboard();
+            } catch (e) {
+                alert('置顶操作失败：' + (e && e.message ? e.message : e));
             }
         }
 
@@ -1917,26 +1964,85 @@
             return '¥' + ((Number(cents) || 0) / 100).toFixed(2);
         }
 
-        function renderBars(title, rows) {
+        // SVG 折线图（浏览量 / 金额统计）：按文章展示数值变化趋势，带网格、数值标签与悬停提示
+        function renderLineChart(title, rows, opts) {
+            opts = opts || {};
             if (!rows || rows.length === 0) {
-                return `<div class="p-4 rounded-xl border border-zinc-100"><div class="text-xs font-bold text-zinc-700 mb-2">${escapeHtml(title)}</div><div class="text-xs text-zinc-400">暂无数据</div></div>`;
+                return `<div class="bg-white p-5 rounded-xl border border-zinc-100 shadow-sm"><div class="text-xs font-bold text-zinc-700 mb-2">${escapeHtml(title)}</div><div class="text-xs text-zinc-400 py-8 text-center">暂无数据</div></div>`;
             }
-            const max = Math.max(...rows.map(r => Number(r.count) || 0), 1);
-            const bars = rows.slice(0, 8).map(r => {
-                const pct = Math.round(((Number(r.count) || 0) / max) * 100);
+            const data = rows.slice(0, 8).map(r => ({ name: String(r.name || ''), value: Number(r.value) || 0 }));
+            const maxRaw = Math.max(...data.map(d => d.value), 0);
+            // 取一个“好看”的 Y 轴最大值
+            let maxVal = maxRaw > 0 ? maxRaw : 1;
+            const mag = Math.pow(10, Math.floor(Math.log10(maxVal)));
+            const step = mag / 2 >= 1 ? mag / 2 : 1;
+            maxVal = Math.ceil(maxVal / step) * step;
+            if (maxVal === 0) maxVal = 1;
+
+            const W = 640, H = 250;
+            const padL = 52, padR = 36, padT = 22, padB = 52;
+            const innerW = W - padL - padR;
+            const innerH = H - padT - padB;
+            const n = data.length;
+            const xAt = i => n === 1 ? padL + innerW / 2 : padL + (innerW * i) / (n - 1);
+            const yAt = v => padT + innerH - (v / maxVal) * innerH;
+
+            const color = opts.color || '#f59e0b';
+            const fmt = v => opts.money ? money(v) : `${v}${opts.unit || ''}`;
+            const fmtAxis = v => opts.money ? '¥' + (v / 100).toFixed(v % 100 === 0 ? 0 : 2) : String(Math.round(v));
+
+            // 网格线 + Y 轴刻度
+            let grid = '';
+            const ticks = 4;
+            for (let i = 0; i <= ticks; i++) {
+                const val = (maxVal * i) / ticks;
+                const y = yAt(val);
+                grid += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e4e4e7" stroke-width="1" stroke-dasharray="${i === 0 ? '0' : '3 3'}"/>`;
+                grid += `<text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#a1a1aa">${escapeHtml(fmtAxis(val))}</text>`;
+            }
+
+            const pts = data.map((d, i) => ({ x: xAt(i), y: yAt(d.value), d }));
+            const polyline = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+            const area = `${padL},${(padT + innerH).toFixed(1)} ` + pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') + ` ${(padL + innerW).toFixed(1)},${(padT + innerH).toFixed(1)}`;
+            const gradId = 'lc-grad-' + Math.random().toString(36).slice(2, 8);
+
+            const dots = pts.map(p => {
+                const label = p.d.name.length > 6 ? p.d.name.slice(0, 6) + '…' : p.d.name;
+                const showVal = p.d.value > 0;
                 return `
-                    <div class="space-y-1">
-                        <div class="flex justify-between text-[11px] text-zinc-500">
-                            <span class="line-clamp-1">${escapeHtml(r.name)}</span>
-                            <span class="font-bold text-zinc-700">${r.count}</span>
-                        </div>
-                        <div class="h-2 bg-zinc-100 rounded-full overflow-hidden">
-                            <div class="h-full bg-amber-500 rounded-full" style="width:${pct}%"></div>
-                        </div>
-                    </div>
+                    <g>
+                        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#fff" stroke="${color}" stroke-width="2.5">
+                            <title>${escapeHtml(p.d.name)}：${escapeHtml(fmt(p.d.value))}</title>
+                        </circle>
+                        ${showVal ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#3f3f46">${escapeHtml(fmt(p.d.value))}</text>` : ''}
+                        <text x="${p.x.toFixed(1)}" y="${H - 22}" text-anchor="middle" font-size="10" fill="#71717a">${escapeHtml(label)}</text>
+                    </g>
                 `;
             }).join('');
-            return `<div class="p-4 rounded-xl border border-zinc-100 space-y-3"><div class="text-xs font-bold text-zinc-700">${escapeHtml(title)}</div>${bars}</div>`;
+
+            const total = data.reduce((a, b) => a + b.value, 0);
+            const sub = opts.money ? `前 ${data.length} 篇合计 ${money(total)}` : `前 ${data.length} 篇合计 ${total}${opts.unit || ''}`;
+
+            return `
+                <div class="bg-white p-5 rounded-xl border border-zinc-100 shadow-sm">
+                    <div class="flex items-center justify-between mb-1">
+                        <div class="text-xs font-bold text-zinc-700">${escapeHtml(title)}</div>
+                        <div class="text-[10px] text-zinc-400">${escapeHtml(sub)}</div>
+                    </div>
+                    <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="${escapeHtml(title)}折线图">
+                        <defs>
+                            <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="${color}" stop-opacity="0.28"/>
+                                <stop offset="100%" stop-color="${color}" stop-opacity="0.02"/>
+                            </linearGradient>
+                        </defs>
+                        ${grid}
+                        <polygon points="${area}" fill="url(#${gradId})"/>
+                        <polyline points="${polyline}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+                        ${dots}
+                    </svg>
+                </div>
+            `;
         }
 
         function renderDashboard(data) {
@@ -1985,11 +2091,14 @@
                 </div>
             `).join('') : '<div class="text-xs text-zinc-400 py-4 text-center">暂无订单</div>';
 
+            const viewRows = (data.by_views || []).map(p => ({ name: p.title || p.id, value: p.views || 0 }));
+            const revenueRows = (data.by_revenue || []).map(r => ({ name: r.name || r.post_id, value: r.amount_cents || 0 }));
+
             container.innerHTML = `
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">${cardsHtml}</div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    ${renderBars('分类分布', data.by_category || [])}
-                    ${renderBars('系列分布', data.by_series || [])}
+                    ${renderLineChart('浏览量统计（折线图）', viewRows, { unit: ' 次', color: '#f59e0b' })}
+                    ${renderLineChart('金额统计（折线图）', revenueRows, { money: true, color: '#10b981' })}
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="bg-white p-5 rounded-xl border border-zinc-100 shadow-sm">

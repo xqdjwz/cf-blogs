@@ -50,6 +50,21 @@ export async function onRequestGet(context) {
       "SELECT COALESCE(NULLIF(series,''),'默认系列') as name, COUNT(*) as count FROM posts GROUP BY series ORDER BY count DESC"
     ).all()).results || [];
 
+    // 仪表盘「浏览量统计」：按文章阅读量排行（最多 8 条）
+    const byViews = (await db.prepare(
+      "SELECT id, title, views FROM posts ORDER BY views DESC LIMIT 8"
+    ).all()).results || [];
+
+    // 仪表盘「金额统计」：按文章统计已支付订单金额（最多 8 条）
+    let byRevenue = [];
+    try {
+      byRevenue = (await db.prepare(
+        "SELECT COALESCE(p.title, o.post_id) as name, o.post_id, SUM(o.amount_cents) as amount_cents, COUNT(*) as orders FROM orders o LEFT JOIN posts p ON o.post_id = p.id WHERE o.status = 'paid' GROUP BY o.post_id ORDER BY amount_cents DESC LIMIT 8"
+      ).all()).results || [];
+    } catch (e) {
+      byRevenue = [];
+    }
+
     let recentOrders = [];
     try {
       recentOrders = (await db.prepare(
@@ -78,6 +93,8 @@ export async function onRequestGet(context) {
         revenue_cents: recentOrderRow?.revenue || 0,
       },
       top_posts: topPosts,
+      by_views: byViews,
+      by_revenue: byRevenue,
       by_category: byCategory,
       by_series: bySeries,
       recent_orders: recentOrders,

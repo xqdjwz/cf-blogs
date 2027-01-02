@@ -560,3 +560,13 @@ Cloudflare Pages Functions 运行在 edge runtime（V8 isolate），**没有 `no
 1. **Folio 改为 Eyes Blog**：后台登录页、侧栏、手机端控制台、页面标题、相册/封面缺省占位文字全部统一为 **Eyes Blog**（`EYES BLOG`）。
 2. **博客头像与图标**：新增 `assets/avatar.png`（512×512 头像）、`favicon.png`（192×192 站点图标）、`apple-touch-icon.png`（180×180）；前台导航栏、后台登录页、后台侧栏与手机端顶栏、隐私政策/免责声明/站点地图页导航统一显示该头像，所有页面加上 favicon / apple-touch-icon。
 3. **GitHub 信息统一**：README 头部 Logo 换为头像、标题改为 **Eyes Blog**、协议徽章与 License 段落由 MIT 修正为 GPL-3.0（与仓库 LICENSE 一致）；仓库名称改为 `eyes-blog`，README 中的 Star 链接同步更新。
+
+
+---
+
+## 🧩 第十轮更新：仪表盘折线图 / 文章置顶快捷按钮 / 文章页右侧栏 / 首页细节修复
+
+1. **首页加载细节**：`<title>` 默认值改为 `Eyes Blog`，副标题缺省文案由「无服务器数字花园」改为「无服务器个人博客系统」；页脚版权左侧的黄色小圆点已移除。
+2. **文章置顶快捷操作**：`POST /api/posts` 新增 `action: "toggle_pin" / "set_pin"`，后台文章列表操作列新增「置顶 / 取消置顶」按钮，列表同时显示 📌 置顶标记，只更新 `is_pinned` 不影响其它字段。
+3. **文章详情页右侧栏**：新增配置 `site_post_ad_enabled`、`site_post_ad_image`、`site_post_ad_link`（后台「站点全局配置 → 文章页右侧图片广告」），文章页右侧栏顺序为：图片广告 → 文章目录（根据正文 h1~h6 自动生成，点击平滑滚动）→ 热门文章。
+4. **仪表盘统计改为折线图**：将「分类分布 / 系列分布」替换为「浏览量统计」「金额统计」，并用 SVG 折线图展示前 8 篇文章的阅读量 / 已支付金额（含网格刻度、数值标签、悬停提示与合计）。

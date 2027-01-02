@@ -134,7 +134,24 @@ export async function onRequest(context) {
 
     try {
       await ensureSchema(env);
-      const { id, title, summary, content, date, category, cover, series, layout_mode, status, weight, price_cents, is_pinned, tags, is_new } = await request.json();
+      const body = await request.json();
+
+      // 快速置顶/取消置顶（后台文章列表里的“置顶”按钮，只更新 is_pinned，不影响文章其它字段）
+      if (body && (body.action === "toggle_pin" || body.action === "set_pin")) {
+        const pinId = String(body.id || "");
+        if (!pinId) return new Response("缺少文章 ID", { status: 400 });
+        const pinPost = await env.DB.prepare("SELECT id, is_pinned FROM posts WHERE id = ?").bind(pinId).first();
+        if (!pinPost) return new Response("文章不存在", { status: 404 });
+        const nextPinned = body.action === "set_pin"
+          ? (body.is_pinned ? 1 : 0)
+          : (pinPost.is_pinned ? 0 : 1);
+        await env.DB.prepare("UPDATE posts SET is_pinned = ? WHERE id = ?").bind(nextPinned, pinId).run();
+        return new Response(JSON.stringify({ success: true, id: pinId, is_pinned: nextPinned }), {
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+
+      const { id, title, summary, content, date, category, cover, series, layout_mode, status, weight, price_cents, is_pinned, tags, is_new } = body || {};
 
       if (!id) return new Response("缺少文章 ID", { status: 400 });
       const idStr = String(id);
