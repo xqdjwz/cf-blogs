@@ -4,7 +4,7 @@
 
 # Eyes Blog
 
-无服务器个人博客系统 · 基于 **Cloudflare Pages + D1 + R2** 的轻量个人博客 · 零服务器 · 免费额度即可跑
+无需服务器搭建部署个人博客系统 · 基于 **Cloudflare Pages + D1 + R2** 的轻量个人博客 · 零服务器 · 免费额度即可跑
 
 [![Stars](https://img.shields.io/github/stars/xqdjwz/eyes-blog?style=flat-square&logo=github&label=Stars)](https://github.com/xqdjwz/eyes-blog/stargazers)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](./LICENSE)
