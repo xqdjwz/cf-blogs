@@ -136,6 +136,10 @@ export async function ensureSchema(env) {
           pay_type TEXT DEFAULT ''
         )`).run();
         await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_orders_post ON orders(post_id, status)").run();
+        // 每日浏览量统计（按天累计，用于后台近 30 天折线图）
+        await env.DB.prepare(
+          "CREATE TABLE IF NOT EXISTS view_stats (day TEXT PRIMARY KEY, views INTEGER DEFAULT 0)"
+        ).run();
 
         let existing = new Set();
         try {

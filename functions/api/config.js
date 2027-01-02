@@ -20,7 +20,9 @@ const PUBLIC_KEYS = [
   'site_popular_limit', 'site_r2_domain', 'site_copyright',
   'site_notice_enabled', 'site_notice_title', 'site_notice_content', 'site_notice_link',
   'site_carousel_enabled', 'site_carousel_items',
-  'site_post_ad_enabled', 'site_post_ad_image', 'site_post_ad_link'
+  'site_post_ad_enabled', 'site_post_ad_image', 'site_post_ad_link',
+  'site_ad1_enabled', 'site_ad1_image', 'site_ad1_link',
+  'site_ad2_enabled', 'site_ad2_image', 'site_ad2_link'
 ];
 
 const ALL_CONFIG_KEYS = [...PUBLIC_KEYS, ...ADMIN_ONLY_KEYS];
@@ -76,6 +78,8 @@ export async function onRequest(context) {
         site_notice_enabled, site_notice_title, site_notice_content, site_notice_link,
         site_carousel_enabled, site_carousel_items,
         site_post_ad_enabled, site_post_ad_image, site_post_ad_link,
+        site_ad1_enabled, site_ad1_image, site_ad1_link,
+        site_ad2_enabled, site_ad2_image, site_ad2_link,
 
         alipay_enabled, alipay_app_id, alipay_private_key, alipay_public_key, alipay_gateway,
 
@@ -111,6 +115,12 @@ export async function onRequest(context) {
         stmt.bind("site_post_ad_enabled", site_post_ad_enabled ? "1" : "0"),
         stmt.bind("site_post_ad_image", site_post_ad_image ? String(site_post_ad_image).trim() : ""),
         stmt.bind("site_post_ad_link", site_post_ad_link ? String(site_post_ad_link).trim() : ""),
+        stmt.bind("site_ad1_enabled", site_ad1_enabled === undefined ? "0" : (site_ad1_enabled ? "1" : "0")),
+        stmt.bind("site_ad1_image", site_ad1_image ? String(site_ad1_image).trim() : ""),
+        stmt.bind("site_ad1_link", site_ad1_link ? String(site_ad1_link).trim() : ""),
+        stmt.bind("site_ad2_enabled", site_ad2_enabled === undefined ? "0" : (site_ad2_enabled ? "1" : "0")),
+        stmt.bind("site_ad2_image", site_ad2_image ? String(site_ad2_image).trim() : ""),
+        stmt.bind("site_ad2_link", site_ad2_link ? String(site_ad2_link).trim() : ""),
 
         stmt.bind("alipay_enabled", alipay_enabled ? "1" : "0"),
         stmt.bind("alipay_app_id", alipay_app_id ? String(alipay_app_id).trim() : ""),

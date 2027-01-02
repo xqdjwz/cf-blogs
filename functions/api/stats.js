@@ -50,20 +50,35 @@ export async function onRequestGet(context) {
       "SELECT COALESCE(NULLIF(series,''),'默认系列') as name, COUNT(*) as count FROM posts GROUP BY series ORDER BY count DESC"
     ).all()).results || [];
 
-    // 仪表盘「浏览量统计」：按文章阅读量排行（最多 8 条）
-    const byViews = (await db.prepare(
-      "SELECT id, title, views FROM posts ORDER BY views DESC LIMIT 8"
-    ).all()).results || [];
+    // 仪表盘「近 30 天浏览量 / 金额统计」：按天汇总全站所有文章的数据（东八区日期）
+    const dayKey = (ms) => new Date(Number(ms) + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    const days = [];
+    for (let i = 29; i >= 0; i--) days.push(dayKey(Date.now() - i * 86400000));
+    const startDay = days[0];
+    const startMs = new Date(startDay + "T00:00:00+08:00").getTime();
 
-    // 仪表盘「金额统计」：按文章统计已支付订单金额（最多 8 条）
-    let byRevenue = [];
+    const viewsByDay = {};
     try {
-      byRevenue = (await db.prepare(
-        "SELECT COALESCE(p.title, o.post_id) as name, o.post_id, SUM(o.amount_cents) as amount_cents, COUNT(*) as orders FROM orders o LEFT JOIN posts p ON o.post_id = p.id WHERE o.status = 'paid' GROUP BY o.post_id ORDER BY amount_cents DESC LIMIT 8"
-      ).all()).results || [];
-    } catch (e) {
-      byRevenue = [];
-    }
+      const rows = (await db.prepare(
+        "SELECT day, views FROM view_stats WHERE day >= ?"
+      ).bind(startDay).all()).results || [];
+      rows.forEach(r => { viewsByDay[r.day] = Number(r.views) || 0; });
+    } catch (e) {}
+    const dailyViews = days.map(d => ({ date: d, value: viewsByDay[d] || 0 }));
+    const views30d = dailyViews.reduce((a, b) => a + b.value, 0);
+
+    const revenueByDay = {};
+    try {
+      const rows = (await db.prepare(
+        "SELECT paid_at, amount_cents FROM orders WHERE status = 'paid' AND paid_at >= ?"
+      ).bind(startMs).all()).results || [];
+      rows.forEach(r => {
+        const d = dayKey(r.paid_at);
+        revenueByDay[d] = (revenueByDay[d] || 0) + (Number(r.amount_cents) || 0);
+      });
+    } catch (e) {}
+    const dailyRevenue = days.map(d => ({ date: d, value: revenueByDay[d] || 0 }));
+    const revenue30dCents = dailyRevenue.reduce((a, b) => a + b.value, 0);
 
     let recentOrders = [];
     try {
@@ -93,8 +108,10 @@ export async function onRequestGet(context) {
         revenue_cents: recentOrderRow?.revenue || 0,
       },
       top_posts: topPosts,
-      by_views: byViews,
-      by_revenue: byRevenue,
+      daily_views: dailyViews,
+      daily_revenue: dailyRevenue,
+      views_30d: views30d,
+      revenue_30d_cents: revenue30dCents,
       by_category: byCategory,
       by_series: bySeries,
       recent_orders: recentOrders,

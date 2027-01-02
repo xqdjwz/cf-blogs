@@ -111,6 +111,11 @@
                     </div>
                 </div>
 
+                <!-- 手机端首页广告（搜索框下面，按广告位 1 → 2 依次排列） -->
+                <div class="lg:hidden">
+                    <div id="home-ads-mobile" class="hidden space-y-4"></div>
+                </div>
+
                 <!-- 博客文章 -->
                 <div>
                     <div class="flex items-center justify-between mb-4">
@@ -130,6 +135,11 @@
                         <input type="text" id="search-input-desktop" oninput="syncSearchInputs('desktop')" onkeydown="handleSearch(event)" class="w-full border border-zinc-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 rounded-xl pl-4 pr-10 py-2.5 text-xs focus:ring-2 focus:ring-amber-500/10 focus:border-amber-500 focus:outline-none transition-all" placeholder="搜索标题 / 摘要 / 正文内容...">
                         <button onclick="triggerSearch()" class="absolute right-3.5 top-2.5 text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300 text-xs" aria-label="搜索">🔍</button>
                     </div>
+                </div>
+
+                <!-- 电脑端首页广告（搜索框下面，按广告位 1 → 2 依次排列） -->
+                <div class="hidden lg:block">
+                    <div id="home-ads-desktop" class="hidden space-y-4"></div>
                 </div>
 
                 <!-- 热门文章 -->
@@ -171,13 +181,8 @@
             </div>
 
             <aside class="lg:col-span-1 space-y-5">
-                <!-- 文章右侧图片广告（后台「站点全局配置 → 文章页右侧图片广告」开启） -->
-                <div id="post-ad-card" class="hidden bg-white dark:bg-zinc-800 p-3 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm">
-                    <div class="text-[10px] font-bold tracking-wider text-zinc-400 dark:text-zinc-500 px-1 pb-2">📢 广告</div>
-                    <a id="post-ad-link" href="#" target="_blank" rel="noopener noreferrer" class="block rounded-xl overflow-hidden bg-zinc-50 dark:bg-zinc-900">
-                        <img id="post-ad-image" src="" alt="广告" class="w-full h-auto object-cover rounded-xl">
-                    </a>
-                </div>
+                <!-- 文章右侧广告图（后台「站点全局配置 → 广告图片」开启，按广告位 1 → 2 依次排列） -->
+                <div id="post-ads-container" class="hidden space-y-4"></div>
 
                 <!-- 文章目录（自动根据正文标题生成） -->
                 <div id="post-toc-card" class="hidden bg-white dark:bg-zinc-800 p-5 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm space-y-3">
@@ -194,6 +199,14 @@
                         <span id="post-popular-badge" class="text-[10px] bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded font-bold">TOP 5</span>
                     </div>
                     <div id="post-popular-container" class="space-y-3"></div>
+                </div>
+
+                <!-- 友情链接（后台「站点全局配置 → 友情链接」） -->
+                <div id="post-friend-links-card" class="hidden bg-white dark:bg-zinc-800 p-5 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm space-y-3">
+                    <div class="border-b border-zinc-100 dark:border-zinc-700 pb-2">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">🔗 友情链接</h3>
+                    </div>
+                    <div id="post-friend-links-container" class="flex flex-wrap gap-2"></div>
                 </div>
             </aside>
         </div>
@@ -316,7 +329,7 @@
         let currentPageNum = 1;
         let globalLayoutMode = "standard";
         let globalPopularLimit = 5; 
-        let sitePostAd = { enabled: false, image: "", link: "" };
+        let siteAds = [];
 
         marked.setOptions({
             highlight: function(code, lang) {
@@ -393,12 +406,18 @@
                     })(),
                 };
 
-                sitePostAd = {
-                    enabled: data.site_post_ad_enabled === '1',
-                    image: String(data.site_post_ad_image || '').trim(),
-                    link: String(data.site_post_ad_link || '').trim(),
-                };
-                renderPostSidebarAd();
+                // 两个广告位（广告位 1 兼容旧配置 site_post_ad_*）
+                const ad1Enabled = data.site_ad1_enabled !== undefined ? data.site_ad1_enabled === '1' : data.site_post_ad_enabled === '1';
+                const ad1Image = String(data.site_ad1_image !== undefined ? (data.site_ad1_image || '') : (data.site_post_ad_image || '')).trim();
+                const ad1Link = String(data.site_ad1_link !== undefined ? (data.site_ad1_link || '') : (data.site_post_ad_link || '')).trim();
+                const ad2Enabled = data.site_ad2_enabled === '1';
+                const ad2Image = String(data.site_ad2_image || '').trim();
+                const ad2Link = String(data.site_ad2_link || '').trim();
+                siteAds = [
+                    { enabled: ad1Enabled, image: ad1Image, link: ad1Link },
+                    { enabled: ad2Enabled, image: ad2Image, link: ad2Link },
+                ].filter(a => a.enabled && a.image);
+                renderAds();
 
                 siteNoticeData = {
                     enabled: data.site_notice_enabled === '1',
@@ -421,21 +440,27 @@
         }
 
         function renderCustomNavbarLinks(linksArray) {
-            const card = document.getElementById('friend-links-card');
-            const container = document.getElementById('friend-links-container');
-            if (!card || !container) return;
-            container.innerHTML = '';
             const list = (linksArray || []).filter(item => item && item.name && item.url);
-            if (list.length === 0) {
-                card.classList.add('hidden');
-                return;
-            }
-            list.forEach(item => {
-                container.innerHTML += `
-                    <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:text-amber-500 hover:border-amber-200 dark:hover:border-amber-700 transition-colors">${escapeHtml(item.name)}</a>
-                `;
+            const targets = [
+                ['friend-links-card', 'friend-links-container'],
+                ['post-friend-links-card', 'post-friend-links-container'],
+            ];
+            targets.forEach(([cardId, containerId]) => {
+                const card = document.getElementById(cardId);
+                const container = document.getElementById(containerId);
+                if (!card || !container) return;
+                container.innerHTML = '';
+                if (list.length === 0) {
+                    card.classList.add('hidden');
+                    return;
+                }
+                list.forEach(item => {
+                    container.innerHTML += `
+                        <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:text-amber-500 hover:border-amber-200 dark:hover:border-amber-700 transition-colors">${escapeHtml(item.name)}</a>
+                    `;
+                });
+                card.classList.remove('hidden');
             });
-            card.classList.remove('hidden');
         }
 
         // 父分类（大系列）导航：桌面端显示在导航栏，手机端收起在右上角汉堡菜单里
@@ -825,8 +850,8 @@
                     renderPaywall(postId, data.price_cents);
                 }
 
-                // 文章右侧栏：图片广告 / 自动文章目录 / 热门文章
-                renderPostSidebarAd();
+                // 文章右侧栏：广告图 / 自动文章目录 / 热门文章 / 友情链接
+                renderAds();
                 buildPostToc();
                 loadPostPopular();
 
@@ -849,26 +874,23 @@
             }
         }
 
-        // ---- 文章详情页右侧栏：图片广告 / 文章目录 / 热门文章 ----
-        function renderPostSidebarAd() {
-            const card = document.getElementById('post-ad-card');
-            if (!card) return;
-            const img = document.getElementById('post-ad-image');
-            const link = document.getElementById('post-ad-link');
-            if (!sitePostAd.enabled || !sitePostAd.image) {
-                card.classList.add('hidden');
-                return;
-            }
-            if (img) {
-                img.src = sitePostAd.image;
-                img.alt = '广告';
-                img.onerror = () => { card.classList.add('hidden'); };
-            }
-            if (link) {
-                if (sitePostAd.link) link.setAttribute('href', sitePostAd.link);
-                else link.removeAttribute('href');
-            }
-            card.classList.remove('hidden');
+        // ---- 广告位：首页搜索框下方 & 文章详情页右侧栏（按广告位 1 → 2 依次排列） ----
+        function buildAdCardHtml(ad) {
+            const img = `<img src="${escapeHtml(ad.image)}" alt="广告" class="w-full h-auto object-cover rounded-xl" onerror="this.closest('.ad-card').style.display='none'">`;
+            const body = ad.link
+                ? `<a href="${escapeHtml(ad.link)}" target="_blank" rel="noopener noreferrer" class="block rounded-xl overflow-hidden bg-zinc-50 dark:bg-zinc-900">${img}</a>`
+                : `<div class="block rounded-xl overflow-hidden bg-zinc-50 dark:bg-zinc-900">${img}</div>`;
+            return `<div class="ad-card bg-white dark:bg-zinc-800 p-3 rounded-2xl border border-zinc-100 dark:border-zinc-700 shadow-sm"><div class="text-[10px] font-bold tracking-wider text-zinc-400 dark:text-zinc-500 px-1 pb-2">📢 广告</div>${body}</div>`;
+        }
+
+        function renderAds() {
+            const html = (siteAds || []).map(buildAdCardHtml).join('');
+            ['home-ads-mobile', 'home-ads-desktop', 'post-ads-container'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.innerHTML = html;
+                el.classList.toggle('hidden', !html);
+            });
         }
 
         function buildPostToc() {

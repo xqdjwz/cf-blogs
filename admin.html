@@ -425,21 +425,47 @@
                                 </div>
                             </div>
 
-                            <div class="pt-2 border-t border-zinc-100 space-y-3">
-                                <h3 class="text-sm font-bold text-zinc-900">🖼️ 文章页右侧图片广告</h3>
-                                <label class="flex items-center gap-2 text-xs font-semibold text-zinc-600">
-                                    <input type="checkbox" id="config-post-ad-enabled" class="rounded border-zinc-300">
-                                    启用文章页右侧图片广告
-                                </label>
-                                <div class="space-y-1.5">
-                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">广告图片 URL</label>
-                                    <input type="text" id="config-post-ad-image" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="https://blogsr2.xqdj.qzz.io/ad.png">
+                            <div class="pt-2 border-t border-zinc-100 space-y-4">
+                                <h3 class="text-sm font-bold text-zinc-900">🖼️ 广告图片（2 个广告位）</h3>
+                                <p class="text-[11px] text-zinc-400 leading-relaxed">广告位按 1 → 2 顺序显示：文章详情页右侧栏（广告 → 文章目录 → 热门文章 → 友情链接）和首页搜索框下方。每个广告位可点击「上传」选择本地图片（自动上传到 R2），也可以直接粘贴图片链接。</p>
+
+                                <div class="p-4 rounded-xl border border-zinc-100 space-y-3">
+                                    <label class="flex items-center gap-2 text-xs font-semibold text-zinc-600">
+                                        <input type="checkbox" id="config-ad1-enabled" class="rounded border-zinc-300">
+                                        启用广告位 1
+                                    </label>
+                                    <div class="space-y-1.5">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">广告图片（上传或粘贴链接）</label>
+                                        <div class="flex gap-2">
+                                            <input type="text" id="config-ad1-image" class="flex-grow border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="https://blogsr2.xqdj.qzz.io/ad1.png">
+                                            <button type="button" onclick="triggerAdUpload(1)" class="bg-zinc-800 hover:bg-zinc-900 text-white text-xs px-4 rounded-lg font-bold transition-all shrink-0">上传</button>
+                                        </div>
+                                        <input type="file" id="ad-file-1" accept="image/*" class="hidden" onchange="handleAdFileSelected(1)">
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">点击跳转链接（可选）</label>
+                                        <input type="text" id="config-ad1-link" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="https://example.com">
+                                    </div>
                                 </div>
-                                <div class="space-y-1.5">
-                                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">点击跳转链接（可选）</label>
-                                    <input type="text" id="config-post-ad-link" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="https://example.com">
+
+                                <div class="p-4 rounded-xl border border-zinc-100 space-y-3">
+                                    <label class="flex items-center gap-2 text-xs font-semibold text-zinc-600">
+                                        <input type="checkbox" id="config-ad2-enabled" class="rounded border-zinc-300">
+                                        启用广告位 2
+                                    </label>
+                                    <div class="space-y-1.5">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">广告图片（上传或粘贴链接）</label>
+                                        <div class="flex gap-2">
+                                            <input type="text" id="config-ad2-image" class="flex-grow border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="https://blogsr2.xqdj.qzz.io/ad2.png">
+                                            <button type="button" onclick="triggerAdUpload(2)" class="bg-zinc-800 hover:bg-zinc-900 text-white text-xs px-4 rounded-lg font-bold transition-all shrink-0">上传</button>
+                                        </div>
+                                        <input type="file" id="ad-file-2" accept="image/*" class="hidden" onchange="handleAdFileSelected(2)">
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">点击跳转链接（可选）</label>
+                                        <input type="text" id="config-ad2-link" class="w-full border border-zinc-200 rounded-lg px-3.5 py-2 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:outline-none transition-all" placeholder="https://example.com">
+                                    </div>
                                 </div>
-                                <span class="text-[10px] text-zinc-400 block">显示在文章详情页右侧栏最上方，顺序为：图片广告 → 文章目录 → 热门文章。</span>
                             </div>
 
                             <div class="pt-2 border-t border-zinc-100">
@@ -1037,9 +1063,16 @@
                     .map(formatCarouselLine)
                     .join('\n');
 
-                document.getElementById('config-post-ad-enabled').checked = data.site_post_ad_enabled === '1';
-                document.getElementById('config-post-ad-image').value = data.site_post_ad_image || '';
-                document.getElementById('config-post-ad-link').value = data.site_post_ad_link || '';
+                // 广告位 1 兼容旧的 site_post_ad_* 配置
+                const ad1Enabled = data.site_ad1_enabled !== undefined ? data.site_ad1_enabled === '1' : data.site_post_ad_enabled === '1';
+                const ad1Image = data.site_ad1_image !== undefined ? (data.site_ad1_image || '') : (data.site_post_ad_image || '');
+                const ad1Link = data.site_ad1_link !== undefined ? (data.site_ad1_link || '') : (data.site_post_ad_link || '');
+                document.getElementById('config-ad1-enabled').checked = ad1Enabled;
+                document.getElementById('config-ad1-image').value = ad1Image;
+                document.getElementById('config-ad1-link').value = ad1Link;
+                document.getElementById('config-ad2-enabled').checked = data.site_ad2_enabled === '1';
+                document.getElementById('config-ad2-image').value = data.site_ad2_image || '';
+                document.getElementById('config-ad2-link').value = data.site_ad2_link || '';
 
                 document.getElementById('config-watermark-enabled').checked = data.watermark_enabled === '1';
                 document.getElementById('config-watermark-text').value = data.watermark_text || '';
@@ -1154,6 +1187,25 @@
             fileInput.value = ''; 
         }
 
+        function triggerAdUpload(slot) {
+            const input = document.getElementById('ad-file-' + slot);
+            if (input) input.click();
+        }
+
+        async function handleAdFileSelected(slot) {
+            const input = document.getElementById('ad-file-' + slot);
+            if (!input || !input.files || input.files.length === 0) return;
+            const btn = document.querySelector(`button[onclick="triggerAdUpload(${slot})"]`);
+            try {
+                if (btn) { btn.disabled = true; btn.innerText = '上传中...'; }
+                const url = await uploadImageViaVditor(input.files[0]);
+                if (url) document.getElementById('config-ad' + slot + '-image').value = url;
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = '上传'; }
+                input.value = '';
+            }
+        }
+
         async function saveSiteConfig() {
             const password = getActivePassword();
             const title = safeGetValue('config-title').trim();
@@ -1174,9 +1226,12 @@
             const carouselLines = safeGetValue('config-carousel-items').split('\n').map(l => l.trim()).filter(Boolean);
             const site_carousel_items = carouselLines.map(parseCarouselLine).filter(Boolean).slice(0, 10);
 
-            const site_post_ad_enabled = document.getElementById('config-post-ad-enabled').checked;
-            const site_post_ad_image = safeGetValue('config-post-ad-image').trim();
-            const site_post_ad_link = safeGetValue('config-post-ad-link').trim();
+            const site_ad1_enabled = document.getElementById('config-ad1-enabled').checked;
+            const site_ad1_image = safeGetValue('config-ad1-image').trim();
+            const site_ad1_link = safeGetValue('config-ad1-link').trim();
+            const site_ad2_enabled = document.getElementById('config-ad2-enabled').checked;
+            const site_ad2_image = safeGetValue('config-ad2-image').trim();
+            const site_ad2_link = safeGetValue('config-ad2-link').trim();
 
             const alipay_enabled = document.getElementById('config-alipay-enabled').checked;
             const alipay_app_id = safeGetValue('config-alipay-appid').trim();
@@ -1252,9 +1307,12 @@
                         site_notice_link,
                         site_carousel_enabled,
                         site_carousel_items,
-                        site_post_ad_enabled,
-                        site_post_ad_image,
-                        site_post_ad_link,
+                        site_ad1_enabled,
+                        site_ad1_image,
+                        site_ad1_link,
+                        site_ad2_enabled,
+                        site_ad2_image,
+                        site_ad2_link,
                         alipay_enabled,
                         alipay_app_id,
                         alipay_private_key,
@@ -1970,14 +2028,22 @@
             if (!rows || rows.length === 0) {
                 return `<div class="bg-white p-5 rounded-xl border border-zinc-100 shadow-sm"><div class="text-xs font-bold text-zinc-700 mb-2">${escapeHtml(title)}</div><div class="text-xs text-zinc-400 py-8 text-center">暂无数据</div></div>`;
             }
-            const data = rows.slice(0, 8).map(r => ({ name: String(r.name || ''), value: Number(r.value) || 0 }));
+            const data = rows.slice(0, opts.maxPoints || 31).map(r => ({ name: String(r.name || ''), label: String(r.label || r.name || ''), value: Number(r.value) || 0 }));
             const maxRaw = Math.max(...data.map(d => d.value), 0);
-            // 取一个“好看”的 Y 轴最大值
-            let maxVal = maxRaw > 0 ? maxRaw : 1;
-            const mag = Math.pow(10, Math.floor(Math.log10(maxVal)));
-            const step = mag / 2 >= 1 ? mag / 2 : 1;
-            maxVal = Math.ceil(maxVal / step) * step;
-            if (maxVal === 0) maxVal = 1;
+            // 取一个“好看”的 Y 轴刻度：4 等分，步长为 1/2/2.5/5×10^n，保证刻度为整数（金额为整分）
+            let maxVal = 1;
+            let step = 1;
+            if (maxRaw > 0) {
+                const ticks = 4;
+                const rawStep = maxRaw / ticks;
+                const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+                const norm = rawStep / mag;
+                const niceNorm = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+                step = niceNorm * mag;
+                if (step < 1) step = 1;
+                if (!Number.isInteger(step)) step = Math.ceil(step);
+                maxVal = step * Math.ceil(maxRaw / step);
+            }
 
             const W = 640, H = 250;
             const padL = 52, padR = 36, padT = 22, padB = 52;
@@ -1989,13 +2055,17 @@
 
             const color = opts.color || '#f59e0b';
             const fmt = v => opts.money ? money(v) : `${v}${opts.unit || ''}`;
-            const fmtAxis = v => opts.money ? '¥' + (v / 100).toFixed(v % 100 === 0 ? 0 : 2) : String(Math.round(v));
+            const fmtAxis = v => {
+                if (!opts.money) return String(Math.round(v));
+                if (v === 0) return '¥0';
+                return '¥' + (v / 100).toFixed(v % 100 === 0 ? 0 : 2);
+            };
 
             // 网格线 + Y 轴刻度
             let grid = '';
-            const ticks = 4;
-            for (let i = 0; i <= ticks; i++) {
-                const val = (maxVal * i) / ticks;
+            const tickCount = Math.max(1, Math.round(maxVal / step));
+            for (let i = 0; i <= tickCount; i++) {
+                const val = step * i;
                 const y = yAt(val);
                 grid += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e4e4e7" stroke-width="1" stroke-dasharray="${i === 0 ? '0' : '3 3'}"/>`;
                 grid += `<text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#a1a1aa">${escapeHtml(fmtAxis(val))}</text>`;
@@ -2006,22 +2076,27 @@
             const area = `${padL},${(padT + innerH).toFixed(1)} ` + pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') + ` ${(padL + innerW).toFixed(1)},${(padT + innerH).toFixed(1)}`;
             const gradId = 'lc-grad-' + Math.random().toString(36).slice(2, 8);
 
-            const dots = pts.map(p => {
-                const label = p.d.name.length > 6 ? p.d.name.slice(0, 6) + '…' : p.d.name;
-                const showVal = p.d.value > 0;
+            const many = n > 12;
+            const labelEvery = n <= 8 ? 1 : Math.ceil(n / 7);
+            const dots = pts.map((p, i) => {
+                const rawLabel = p.d.label.length > 8 ? p.d.label.slice(0, 8) + '…' : p.d.label;
+                const showLabel = (i % labelEvery === 0) || i === n - 1;
+                const showVal = p.d.value > 0 && !many;
                 return `
                     <g>
-                        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#fff" stroke="${color}" stroke-width="2.5">
+                        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${many ? 2.8 : 4.5}" fill="#fff" stroke="${color}" stroke-width="${many ? 1.8 : 2.5}">
                             <title>${escapeHtml(p.d.name)}：${escapeHtml(fmt(p.d.value))}</title>
                         </circle>
                         ${showVal ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#3f3f46">${escapeHtml(fmt(p.d.value))}</text>` : ''}
-                        <text x="${p.x.toFixed(1)}" y="${H - 22}" text-anchor="middle" font-size="10" fill="#71717a">${escapeHtml(label)}</text>
+                        ${showLabel ? `<text x="${p.x.toFixed(1)}" y="${H - 22}" text-anchor="middle" font-size="10" fill="#71717a">${escapeHtml(rawLabel)}</text>` : ''}
                     </g>
                 `;
             }).join('');
 
             const total = data.reduce((a, b) => a + b.value, 0);
-            const sub = opts.money ? `前 ${data.length} 篇合计 ${money(total)}` : `前 ${data.length} 篇合计 ${total}${opts.unit || ''}`;
+            const sub = opts.totalLabel
+                ? opts.totalLabel
+                : (opts.money ? `前 ${data.length} 篇合计 ${money(total)}` : `前 ${data.length} 篇合计 ${total}${opts.unit || ''}`);
 
             return `
                 <div class="bg-white p-5 rounded-xl border border-zinc-100 shadow-sm">
@@ -2091,14 +2166,14 @@
                 </div>
             `).join('') : '<div class="text-xs text-zinc-400 py-4 text-center">暂无订单</div>';
 
-            const viewRows = (data.by_views || []).map(p => ({ name: p.title || p.id, value: p.views || 0 }));
-            const revenueRows = (data.by_revenue || []).map(r => ({ name: r.name || r.post_id, value: r.amount_cents || 0 }));
+            const viewRows = (data.daily_views || []).map(d => ({ name: d.date, label: String(d.date || '').slice(5), value: d.value || 0 }));
+            const revenueRows = (data.daily_revenue || []).map(d => ({ name: d.date, label: String(d.date || '').slice(5), value: d.value || 0 }));
 
             container.innerHTML = `
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">${cardsHtml}</div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    ${renderLineChart('浏览量统计（折线图）', viewRows, { unit: ' 次', color: '#f59e0b' })}
-                    ${renderLineChart('金额统计（折线图）', revenueRows, { money: true, color: '#10b981' })}
+                    ${renderLineChart('近 30 天浏览量统计（所有文章）', viewRows, { unit: ' 次', color: '#f59e0b', maxPoints: 30, totalLabel: `近 30 天合计 ${Number(data.views_30d || 0)} 次` })}
+                    ${renderLineChart('近 30 天金额统计（所有订单）', revenueRows, { money: true, color: '#10b981', maxPoints: 30, totalLabel: `近 30 天合计 ${money(data.revenue_30d_cents || 0)}` })}
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="bg-white p-5 rounded-xl border border-zinc-100 shadow-sm">
