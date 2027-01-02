@@ -612,3 +612,14 @@ Cloudflare Pages Functions 运行在 edge runtime（V8 isolate），**没有 `no
    - 导入的文章自动分配纯数字 ID（接续现有最大数字 ID），已存在相同标题的文章自动跳过；可选择导入为「公开发布」或「隐藏草稿」；正文会移除 `<script>` 与 `on*` 事件属性。
 3. **安全加固**：中间件为所有响应加上 `X-Content-Type-Options: nosniff`、`Referrer-Policy`、`X-Frame-Options: SAMEORIGIN`、`Permissions-Policy`、`Content-Security-Policy: frame-ancestors 'self'`；文章采集接口禁止抓取本机/内网/云元数据地址；上传接口限制文件扩展名格式；前台文章链接对文章 ID 做 URL 编码。
 4. **加载速度优化**：首页封面图、热门文章缩略图、广告图、轮播图（首张优先加载，其余懒加载）、文章正文图片与视频 iframe 全部启用 `loading="lazy"` / `decoding="async"`；`qrcodejs` 与 `highlight.js` 改为 `defer` 加载；新增 `preconnect` / `dns-prefetch` 加速 CDN 资源加载。
+
+
+---
+
+## 🐞 修复：后台文章列表加载失败 / 支付密钥保存后不再回显明文
+
+1. **文章列表加载失败**：`admin.html` 的文章列表模板里调用了 `escapeJsString()`（置顶/删除按钮），但该函数只定义在 `index.html` 中，后台页面未定义导致渲染时抛 `ReferenceError`，被 `refreshAdminTable` 的 catch 捕获后显示「列表加载失败。」。已在 `admin.html` 中补上同款 `escapeJsString()` 函数。
+2. **支付设置重要信息保存后不显示**：`functions/api/config.js` 新增敏感字段掩码（`alipay_private_key`、`alipay_public_key`、`epay_key`、`hashpay_api_key`、`stripe_secret_key`、`stripe_webhook_secret`）：
+   - 管理员 GET `/api/config` 时这些字段只返回 `********`（已设置时）或空字符串，不再返回明文；
+   - 保存配置时若对应输入框留空或仍是掩码，则保留数据库中原有的密钥值不变，不会把已保存的密钥覆盖成空；
+   - 后台支付设置页面加载后这些输入框清空，并显示占位提示「已保存（留空表示不修改）」。

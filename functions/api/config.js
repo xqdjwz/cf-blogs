@@ -27,6 +27,13 @@ const PUBLIC_KEYS = [
 
 const ALL_CONFIG_KEYS = [...PUBLIC_KEYS, ...ADMIN_ONLY_KEYS];
 
+// 支付密钥等敏感字段：管理员 GET 时只返回掩码，POST 时留空/掩码表示保持原值不变
+const SENSITIVE_KEYS = [
+  'alipay_private_key', 'alipay_public_key', 'epay_key',
+  'hashpay_api_key', 'stripe_secret_key', 'stripe_webhook_secret'
+];
+const SECRET_MASK = '********';
+
 export async function onRequest(context) {
   const { request, env } = context;
 
@@ -46,6 +53,10 @@ export async function onRequest(context) {
       rows.results.forEach(row => {
         // 支付渠道密钥/水印/压缩等内部配置，仅管理员后台请求可见
         if (!isAdmin && ADMIN_ONLY_KEYS.includes(row.key)) {
+          return;
+        }
+        if (isAdmin && SENSITIVE_KEYS.includes(row.key)) {
+          configMap[row.key] = row.value ? SECRET_MASK : '';
           return;
         }
         configMap[row.key] = row.value;
@@ -95,6 +106,19 @@ export async function onRequest(context) {
         compress_quality, compress_max_width
       } = body;
 
+      // 读取已保存的敏感字段，传入空值或掩码时保持原值不变（前端不再回显明文密钥）
+      const existingSecrets = {};
+      try {
+        const placeholders = SENSITIVE_KEYS.map(() => '?').join(',');
+        const rows = await env.DB.prepare(`SELECT key, value FROM config WHERE key IN (${placeholders})`).bind(...SENSITIVE_KEYS).all();
+        (rows.results || []).forEach(r => { existingSecrets[r.key] = r.value || ''; });
+      } catch (e) {}
+      const keepSecret = (key, incoming) => {
+        const v = incoming === undefined || incoming === null ? '' : String(incoming).trim();
+        if (!v || v === SECRET_MASK) return existingSecrets[key] || '';
+        return v;
+      };
+
       const stmt = env.DB.prepare("INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)");
       await env.DB.batch([
         stmt.bind("site_title", site_title),
@@ -124,14 +148,14 @@ export async function onRequest(context) {
 
         stmt.bind("alipay_enabled", alipay_enabled ? "1" : "0"),
         stmt.bind("alipay_app_id", alipay_app_id ? String(alipay_app_id).trim() : ""),
-        stmt.bind("alipay_private_key", alipay_private_key ? String(alipay_private_key).trim() : ""),
-        stmt.bind("alipay_public_key", alipay_public_key ? String(alipay_public_key).trim() : ""),
+        stmt.bind("alipay_private_key", keepSecret("alipay_private_key", alipay_private_key)),
+        stmt.bind("alipay_public_key", keepSecret("alipay_public_key", alipay_public_key)),
         stmt.bind("alipay_gateway", alipay_gateway ? String(alipay_gateway).trim() : "https://openapi.alipay.com/gateway.do"),
 
         stmt.bind("epay_enabled", epay_enabled ? "1" : "0"),
         stmt.bind("epay_api_url", epay_api_url ? String(epay_api_url).trim() : ""),
         stmt.bind("epay_pid", epay_pid ? String(epay_pid).trim() : ""),
-        stmt.bind("epay_key", epay_key ? String(epay_key).trim() : ""),
+        stmt.bind("epay_key", keepSecret("epay_key", epay_key)),
         stmt.bind("epay_alipay_enabled", epay_alipay_enabled === undefined ? "1" : (epay_alipay_enabled ? "1" : "0")),
         stmt.bind("epay_wxpay_enabled", epay_wxpay_enabled === undefined ? "1" : (epay_wxpay_enabled ? "1" : "0")),
         stmt.bind("pay_name_alipay", pay_name_alipay && String(pay_name_alipay).trim() ? String(pay_name_alipay).trim() : "支付宝扫码支付"),
@@ -143,12 +167,12 @@ export async function onRequest(context) {
         stmt.bind("hashpay_enabled", hashpay_enabled ? "1" : "0"),
         stmt.bind("hashpay_api_url", hashpay_api_url ? String(hashpay_api_url).trim() : ""),
         stmt.bind("hashpay_merchant_id", hashpay_merchant_id ? String(hashpay_merchant_id).trim() : ""),
-        stmt.bind("hashpay_api_key", hashpay_api_key ? String(hashpay_api_key).trim() : ""),
+        stmt.bind("hashpay_api_key", keepSecret("hashpay_api_key", hashpay_api_key)),
         stmt.bind("hashpay_currency", hashpay_currency ? String(hashpay_currency).trim() : "CNY"),
 
         stmt.bind("stripe_enabled", stripe_enabled ? "1" : "0"),
-        stmt.bind("stripe_secret_key", stripe_secret_key ? String(stripe_secret_key).trim() : ""),
-        stmt.bind("stripe_webhook_secret", stripe_webhook_secret ? String(stripe_webhook_secret).trim() : ""),
+        stmt.bind("stripe_secret_key", keepSecret("stripe_secret_key", stripe_secret_key)),
+        stmt.bind("stripe_webhook_secret", keepSecret("stripe_webhook_secret", stripe_webhook_secret)),
 
         stmt.bind("watermark_enabled", watermark_enabled ? "1" : "0"),
         stmt.bind("watermark_text", watermark_text ? String(watermark_text).trim() : ""),

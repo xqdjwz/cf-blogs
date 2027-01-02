@@ -551,7 +551,7 @@
                                 </div>
                                 <div class="space-y-1.5">
                                     <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">应用私钥（RSA2，PKCS8 格式）</label>
-                                    <textarea id="config-alipay-private-key" rows="4" class="w-full border border-zinc-200 rounded-xl p-4 text-[16px] md:text-xs font-mono focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="仅粘贴密钥内容，不含 -----BEGIN/END----- 头尾"></textarea>
+                                    <textarea id="config-alipay-private-key" autocomplete="off" rows="4" class="w-full border border-zinc-200 rounded-xl p-4 text-[16px] md:text-xs font-mono focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="仅粘贴密钥内容，不含 -----BEGIN/END----- 头尾"></textarea>
                                 </div>
                                 <div class="space-y-1.5">
                                     <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">支付宝公钥</label>
@@ -603,7 +603,7 @@
                                     </div>
                                     <div class="space-y-1.5">
                                         <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">商户密钥 Key</label>
-                                        <input type="text" id="config-epay-key" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="商户密钥">
+                                        <input type="text" id="config-epay-key" autocomplete="off" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="商户密钥">
                                     </div>
                                 </div>
                                 <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-100 text-[11px] text-zinc-400 leading-relaxed">
@@ -632,7 +632,7 @@
                                     </div>
                                     <div class="space-y-1.5">
                                         <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">API Key</label>
-                                        <input type="text" id="config-hashpay-api-key" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="API Key">
+                                        <input type="text" id="config-hashpay-api-key" autocomplete="off" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="API Key">
                                     </div>
                                 </div>
                                 <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-100 text-[11px] text-zinc-400 leading-relaxed">
@@ -652,11 +652,11 @@
                                 </div>
                                 <div class="space-y-1.5">
                                     <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">Secret Key</label>
-                                    <input type="text" id="config-stripe-secret-key" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="sk_live_... / sk_test_...">
+                                    <input type="text" id="config-stripe-secret-key" autocomplete="off" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="sk_live_... / sk_test_...">
                                 </div>
                                 <div class="space-y-1.5">
                                     <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400">Webhook Signing Secret</label>
-                                    <input type="text" id="config-stripe-webhook-secret" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="whsec_...">
+                                    <input type="text" id="config-stripe-webhook-secret" autocomplete="off" class="w-full border border-zinc-200 rounded-lg px-4 py-2.5 text-[16px] md:text-sm focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 focus:outline-none transition-all" placeholder="whsec_...">
                                 </div>
                                 <div class="bg-zinc-50 p-4 rounded-xl border border-zinc-100 text-[11px] text-zinc-400 leading-relaxed">
                                     <span class="font-bold text-zinc-500">💡 获取方式：</span>登录 <a href="https://dashboard.stripe.com" target="_blank" class="text-amber-600 underline">Stripe Dashboard</a> → 开发者 → API 密钥 获取 Secret Key；在「Webhook」中新增端点 <code class="bg-white px-1 rounded">{您的域名}/api/pay-stripe-notify</code>，监听 <code class="bg-white px-1 rounded">checkout.session.completed</code> 事件，创建后获取 Signing Secret 填入上方。本功能使用 Checkout Session 模式，服务端用 fetch 直接调用 Stripe REST API，不依赖 stripe-node SDK。
@@ -815,6 +815,10 @@
         // 防止某篇文章标题恰好含有 <img onerror=...> 之类内容时在后台自己的列表里被当作 HTML 解析执行。
         function escapeHtml(str) {
             return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        // 用于内联 onclick="fn('...')" 场景：转义反斜杠与单引号，避免拼接的字符串提前闭合、注入额外 JS
+        function escapeJsString(str) {
+            return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         }
         let activeCategories = [];       
         let activeSeriesList = [];       
@@ -1048,8 +1052,9 @@
 
                 document.getElementById('config-alipay-enabled').checked = data.alipay_enabled === '1';
                 document.getElementById('config-alipay-appid').value = data.alipay_app_id || '';
-                document.getElementById('config-alipay-private-key').value = data.alipay_private_key || '';
-                document.getElementById('config-alipay-public-key').value = data.alipay_public_key || '';
+                // 支付密钥等敏感信息保存后服务端只返回掩码，前端不显示明文，留空表示不修改
+                fillSecretInput('config-alipay-private-key', data.alipay_private_key);
+                fillSecretInput('config-alipay-public-key', data.alipay_public_key);
                 document.getElementById('config-alipay-gateway').value = data.alipay_gateway || 'https://openapi.alipay.com/gateway.do';
 
                 document.getElementById('config-pay-name-alipay').value = data.pay_name_alipay || '支付宝扫码支付';
@@ -1059,19 +1064,19 @@
                 document.getElementById('config-epay-wxpay-enabled').checked = data.epay_wxpay_enabled !== '0';
                 document.getElementById('config-epay-api-url').value = data.epay_api_url || '';
                 document.getElementById('config-epay-pid').value = data.epay_pid || '';
-                document.getElementById('config-epay-key').value = data.epay_key || '';
+                fillSecretInput('config-epay-key', data.epay_key);
                 document.getElementById('config-pay-name-epay-alipay').value = data.pay_name_epay_alipay || '支付宝支付（易支付）';
                 document.getElementById('config-pay-name-epay-wxpay').value = data.pay_name_epay_wxpay || '微信支付（易支付）';
 
                 document.getElementById('config-hashpay-enabled').checked = data.hashpay_enabled === '1';
                 document.getElementById('config-hashpay-api-url').value = data.hashpay_api_url || '';
                 document.getElementById('config-hashpay-merchant-id').value = data.hashpay_merchant_id || '';
-                document.getElementById('config-hashpay-api-key').value = data.hashpay_api_key || '';
+                fillSecretInput('config-hashpay-api-key', data.hashpay_api_key);
                 document.getElementById('config-pay-name-hashpay').value = data.pay_name_hashpay || '加密货币支付';
 
                 document.getElementById('config-stripe-enabled').checked = data.stripe_enabled === '1';
-                document.getElementById('config-stripe-secret-key').value = data.stripe_secret_key || '';
-                document.getElementById('config-stripe-webhook-secret').value = data.stripe_webhook_secret || '';
+                fillSecretInput('config-stripe-secret-key', data.stripe_secret_key);
+                fillSecretInput('config-stripe-webhook-secret', data.stripe_webhook_secret);
                 document.getElementById('config-pay-name-stripe').value = data.pay_name_stripe || 'Stripe 国际卡支付';
 
                 document.getElementById('config-copyright').value = data.site_copyright || '© 2026 blogs.xqdj.qzz.io';
@@ -1177,6 +1182,17 @@
         function safeGetValue(id) {
             const el = document.getElementById(id);
             return el ? el.value : "";
+        }
+
+        // 敏感字段：已保存时服务端返回 '********'，这里不显示明文，只改 placeholder 提示留空不修改
+        function fillSecretInput(id, maskedValue) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const isSaved = maskedValue === '********';
+            el.value = '';
+            if (isSaved) {
+                el.placeholder = '已保存（留空表示不修改）';
+            }
         }
 
         function setSelectValue(id, val) {
