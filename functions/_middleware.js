@@ -2,6 +2,7 @@
 // 说明：Cloudflare Pages 的函数文件名带点（functions/sitemap.xml.js）不会按预期注册成 /sitemap.xml 路由，
 // 所以统一放在中间件里按路径分发，其余请求直接交给 Pages 静态资源 / API 函数处理。
 import { ensureSchema } from "./api/_db.js";
+import { recordVisit } from "./api/_visit.js";
 
 function escapeXml(str) {
   return String(str ?? "").replace(/[<>&'"]/g, c => ({
@@ -71,5 +72,22 @@ export async function onRequest(context) {
   const url = new URL(context.request.url);
   if (url.pathname === "/sitemap.xml") return handleSitemapXml(context);
   if (url.pathname === "/robots.txt") return handleRobotsTxt(context);
+
+  // 记录页面访问（只记录 HTML 页面导航，不记录静态资源 / API / 后台；不阻塞响应，不增加额外请求）
+  try {
+    const req = context.request;
+    const path = url.pathname;
+    const accept = req.headers.get("accept") || "";
+    const isHtmlNav = req.method === "GET" &&
+      accept.includes("text/html") &&
+      !path.startsWith("/api/") &&
+      path !== "/admin.html" && path !== "/admin" &&
+      !/\.(js|css|png|jpg|jpeg|gif|webp|svg|ico|xml|txt|json|woff2?|ttf|map)$/i.test(path);
+    if (isHtmlNav) {
+      const task = recordVisit(context.env, req, path === "/index.html" ? "/" : path);
+      if (typeof context.waitUntil === "function") context.waitUntil(task);
+    }
+  } catch (e) {}
+
   return context.next();
 }

@@ -3,6 +3,7 @@
 // 分类/系列文章数分布、阅读量排行前 5、最近 5 笔订单。
 import { verifyPassword } from "./_auth.js";
 import { ensureSchema } from "./_db.js";
+import { countryLabel } from "./_visit.js";
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -80,6 +81,38 @@ export async function onRequestGet(context) {
     const dailyRevenue = days.map(d => ({ date: d, value: revenueByDay[d] || 0 }));
     const revenue30dCents = dailyRevenue.reduce((a, b) => a + b.value, 0);
 
+    // 访问来源统计（近 30 天，全站）：国家/地区、来源渠道、设备、系统、浏览器、访问路径
+    const visitRows = [];
+    try {
+      const res = await db.prepare(
+        "SELECT country, region, city, referrer, device, os, browser, path, SUM(count) as count FROM visit_stats WHERE day >= ? GROUP BY country, region, city, referrer, device, os, browser, path"
+      ).bind(startDay).all();
+      (res.results || []).forEach(r => visitRows.push(r));
+    } catch (e) {}
+
+    const sumBy = (keyFn, limit) => {
+      const map = new Map();
+      let total = 0;
+      visitRows.forEach(r => {
+        const c = Number(r.count) || 0;
+        total += c;
+        const keys = keyFn(r);
+        (Array.isArray(keys) ? keys : [keys]).forEach(k => {
+          if (!k) return;
+          map.set(k, (map.get(k) || 0) + c);
+        });
+      });
+      const arr = [...map.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+      return { total, items: arr.slice(0, limit || 10) };
+    };
+
+    const byCountry = sumBy(r => countryLabel(r.country), 12);
+    const byReferrer = sumBy(r => r.referrer || "直接访问", 10);
+    const byDevice = sumBy(r => r.device || "其他", 6);
+    const byOS = sumBy(r => r.os || "其他", 8);
+    const byBrowser = sumBy(r => r.browser || "其他", 8);
+    const byPath = sumBy(r => r.path || "/", 10);
+
     let recentOrders = [];
     try {
       recentOrders = (await db.prepare(
@@ -114,6 +147,15 @@ export async function onRequestGet(context) {
       revenue_30d_cents: revenue30dCents,
       by_category: byCategory,
       by_series: bySeries,
+      visits: {
+        total: byCountry.total,
+        by_country: byCountry.items,
+        by_referrer: byReferrer.items,
+        by_device: byDevice.items,
+        by_os: byOS.items,
+        by_browser: byBrowser.items,
+        by_path: byPath.items,
+      },
       recent_orders: recentOrders,
     }), { headers: { "Content-Type": "application/json" } });
   } catch (err) {

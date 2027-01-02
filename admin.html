@@ -2023,6 +2023,33 @@
         }
 
         // SVG 折线图（浏览量 / 金额统计）：按文章展示数值变化趋势，带网格、数值标签与悬停提示
+        // 横向占比条（访问来源统计：国家、渠道、设备、系统、浏览器、路径）
+        function renderDistribution(title, rows, opts) {
+            opts = opts || {};
+            const list = (rows || []).slice(0, opts.limit || 8);
+            if (list.length === 0) {
+                return `<div class="bg-white p-5 rounded-xl border border-zinc-100 shadow-sm"><div class="text-xs font-bold text-zinc-700 mb-2">${escapeHtml(title)}</div><div class="text-xs text-zinc-400 py-6 text-center">暂无数据</div></div>`;
+            }
+            const total = list.reduce((a, b) => a + (Number(b.count) || 0), 0) || 1;
+            const colors = ['bg-amber-500', 'bg-emerald-500', 'bg-indigo-500', 'bg-sky-500', 'bg-rose-500', 'bg-violet-500', 'bg-teal-500', 'bg-orange-500'];
+            const bars = list.map((r, i) => {
+                const val = Number(r.count) || 0;
+                const pct = Math.round((val / total) * 1000) / 10;
+                return `
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[11px] text-zinc-500 gap-3">
+                            <span class="line-clamp-1" title="${escapeHtml(r.name)}">${opts.emoji ? opts.emoji + ' ' : ''}${escapeHtml(r.name)}</span>
+                            <span class="shrink-0 text-zinc-400">${val} · ${pct}%</span>
+                        </div>
+                        <div class="h-2 bg-zinc-100 rounded-full overflow-hidden">
+                            <div class="h-full ${colors[i % colors.length]} rounded-full" style="width:${Math.max(pct, val > 0 ? 2 : 0)}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            return `<div class="bg-white p-5 rounded-xl border border-zinc-100 shadow-sm space-y-3"><div class="text-xs font-bold text-zinc-700">${escapeHtml(title)}</div>${bars}</div>`;
+        }
+
         function renderLineChart(title, rows, opts) {
             opts = opts || {};
             if (!rows || rows.length === 0) {
@@ -2169,6 +2196,31 @@
             const viewRows = (data.daily_views || []).map(d => ({ name: d.date, label: String(d.date || '').slice(5), value: d.value || 0 }));
             const revenueRows = (data.daily_revenue || []).map(d => ({ name: d.date, label: String(d.date || '').slice(5), value: d.value || 0 }));
 
+            // ---- 访问来源统计（近 30 天） ----
+            const visits = data.visits || {};
+            const hasVisits = (visits.total || 0) > 0;
+            const visitsHtml = hasVisits ? `
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-zinc-900">🌍 访问来源统计（近 30 天，共 ${Number(visits.total || 0)} 次访问）</h3>
+                        <span class="text-[10px] text-zinc-400">数据来自 Cloudflare 边缘节点，无额外请求</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        ${renderDistribution('国家 / 地区', visits.by_country, { limit: 8, emoji: '📍' })}
+                        ${renderDistribution('访问渠道（来源）', visits.by_referrer, { limit: 8, emoji: '🔗' })}
+                        ${renderDistribution('设备类型', visits.by_device, { limit: 6, emoji: '💻' })}
+                        ${renderDistribution('操作系统', visits.by_os, { limit: 8, emoji: '🖥️' })}
+                        ${renderDistribution('浏览器', visits.by_browser, { limit: 8, emoji: '🧭' })}
+                        ${renderDistribution('访问页面（路径）', visits.by_path, { limit: 8, emoji: '📄' })}
+                    </div>
+                </div>
+            ` : `
+                <div class="bg-white p-5 rounded-xl border border-zinc-100 shadow-sm">
+                    <div class="text-xs font-bold text-zinc-700 mb-2">🌍 访问来源统计</div>
+                    <div class="text-xs text-zinc-400 py-6 text-center">还没有访问统计数据。部署后有人访问前台页面时会自动记录（近 30 天）。</div>
+                </div>
+            `;
+
             container.innerHTML = `
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">${cardsHtml}</div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2185,6 +2237,7 @@
                         ${recentOrdersHtml}
                     </div>
                 </div>
+                ${visitsHtml}
             `;
         }
 

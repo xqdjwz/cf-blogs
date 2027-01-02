@@ -140,6 +140,20 @@ export async function ensureSchema(env) {
         await env.DB.prepare(
           "CREATE TABLE IF NOT EXISTS view_stats (day TEXT PRIMARY KEY, views INTEGER DEFAULT 0)"
         ).run();
+        // 访问来源统计（按天 + 路径 + 国家/地区 + 来源 + 设备/系统/浏览器 聚合计数，用于后台仪表盘）
+        await env.DB.prepare(`CREATE TABLE IF NOT EXISTS visit_stats (
+          day TEXT NOT NULL,
+          path TEXT NOT NULL DEFAULT '',
+          country TEXT NOT NULL DEFAULT '',
+          region TEXT NOT NULL DEFAULT '',
+          city TEXT NOT NULL DEFAULT '',
+          referrer TEXT NOT NULL DEFAULT '',
+          device TEXT NOT NULL DEFAULT '',
+          os TEXT NOT NULL DEFAULT '',
+          browser TEXT NOT NULL DEFAULT '',
+          count INTEGER DEFAULT 0,
+          PRIMARY KEY (day, path, country, region, city, referrer, device, os, browser)
+        )`).run();
 
         let existing = new Set();
         try {
