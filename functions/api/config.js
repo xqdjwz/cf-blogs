@@ -10,7 +10,7 @@ const ADMIN_ONLY_KEYS = [
   'pay_name_alipay', 'pay_name_epay_alipay', 'pay_name_epay_wxpay', 'pay_name_hashpay', 'pay_name_stripe',
   'hashpay_enabled', 'hashpay_api_url', 'hashpay_merchant_id', 'hashpay_api_key', 'hashpay_currency',
   'stripe_enabled', 'stripe_secret_key', 'stripe_webhook_secret',
-  'watermark_enabled', 'watermark_text', 'watermark_position', 'watermark_font_size', 'watermark_opacity',
+  'watermark_enabled', 'watermark_text', 'watermark_position', 'watermark_font_size', 'watermark_opacity', 'watermark_min_width',
   'compress_quality', 'compress_max_width'
 ];
 
@@ -83,6 +83,18 @@ export async function onRequest(context) {
     try {
       await ensureSchema(env);
       const body = await request.json();
+
+      // 快速设置分类（后台「添加分类」用）：只更新 site_categories，不改动其他配置
+      if (body && body.action === 'set_categories') {
+        const rawList = Array.isArray(body.site_categories) ? body.site_categories : [];
+        const list = [...new Set(rawList.map(x => String(x == null ? '' : x).trim()).filter(Boolean))];
+        if (list.length === 0) {
+          return new Response(JSON.stringify({ error: '分类列表不能为空' }), { status: 400, headers: { "Content-Type": "application/json" } });
+        }
+        await env.DB.prepare("INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)").bind("site_categories", JSON.stringify(list)).run();
+        return new Response(JSON.stringify({ success: true, site_categories: list }), { headers: { "Content-Type": "application/json" } });
+      }
+
       const {
         site_title, site_subtitle, site_categories, site_series, site_nav_links,
         site_layout_mode, site_popular_limit, site_r2_domain, site_copyright, site_icon,
@@ -101,7 +113,7 @@ export async function onRequest(context) {
 
         stripe_enabled, stripe_secret_key, stripe_webhook_secret,
 
-        watermark_enabled, watermark_text, watermark_position, watermark_font_size, watermark_opacity,
+        watermark_enabled, watermark_text, watermark_position, watermark_font_size, watermark_opacity, watermark_min_width,
 
         compress_quality, compress_max_width
       } = body;
@@ -180,6 +192,7 @@ export async function onRequest(context) {
         stmt.bind("watermark_position", watermark_position ? String(watermark_position).trim() : "br"),
         stmt.bind("watermark_font_size", String(watermark_font_size || 24)),
         stmt.bind("watermark_opacity", String(watermark_opacity !== undefined && watermark_opacity !== "" ? watermark_opacity : 0.5)),
+        stmt.bind("watermark_min_width", String(Math.max(0, parseInt(watermark_min_width, 10) || 0))),
 
         stmt.bind("compress_quality", String(compress_quality || 80)),
         stmt.bind("compress_max_width", String(compress_max_width || 1600)),
