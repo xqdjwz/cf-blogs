@@ -623,3 +623,11 @@ Cloudflare Pages Functions 运行在 edge runtime（V8 isolate），**没有 `no
    - 管理员 GET `/api/config` 时这些字段只返回 `********`（已设置时）或空字符串，不再返回明文；
    - 保存配置时若对应输入框留空或仍是掩码，则保留数据库中原有的密钥值不变，不会把已保存的密钥覆盖成空；
    - 后台支付设置页面加载后这些输入框清空，并显示占位提示「已保存（留空表示不修改）」。
+
+
+---
+
+## ✨ 第十五轮更新：文章正文链接新标签打开 / GitHub 预览图
+
+1. **正文链接新标签打开**：文章详情页渲染正文后，自动为正文里的链接（外链、站内路径等，锚点 `#` 与 `mailto:` 除外）加上 `target="_blank" rel="noopener noreferrer"`，点击后在新标签页打开，不离开当前文章页。
+2. **GitHub 预览图**：README 新增「🖼️ 效果预览」区域，展示前台首页与后台管理仪表盘两张截图（`assets/preview-home.png`、`assets/preview-admin.png`）；同时更新 README 中过时的仪表盘功能描述。

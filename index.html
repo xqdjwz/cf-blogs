@@ -842,6 +842,13 @@
                         : `<p class="text-zinc-400 dark:text-zinc-500 text-sm">本文为付费内容，支付后即可查看全文。</p>`;
                 }
                 postContent.innerHTML = bodyHtml;
+                // 正文里的链接统一在新标签页打开，避免把读者带离当前文章页
+                postContent.querySelectorAll('a[href]').forEach(a => {
+                    const href = (a.getAttribute('href') || '').trim();
+                    if (!href || href.startsWith('#') || /^(?:javascript|mailto|tel):/i.test(href)) return;
+                    a.setAttribute('target', '_blank');
+                    a.setAttribute('rel', 'noopener noreferrer');
+                });
                 // 图片与视频 iframe 懒加载，减少首屏请求、加快文章页加载
                 postContent.querySelectorAll('img').forEach(img => {
                     if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
